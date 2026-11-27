@@ -17,7 +17,10 @@ Im Alltag soll LAP auch Aufheben und Entsorgen erledigen (Wunsch aus dem Feldtes
 - **Rückweg-Alarm ausgelöst** (≥ 50 m weg, wieder ≤ 25 m am Sack, auch auf dem Alarmbildschirm) → *Aufgehoben*. Nicht schon direkt nach dem Ablegen: Macht der Hund 10 m weiter nochmal, legt LAP einen zweiten Sack ab statt den ersten aufzuheben.
 - **Sack in der Hand, bekannter Mülleimer ≤ 15 m** → *Entsorgt*.
 - **Sack in der Hand, kein Mülleimer bekannt** → Auswahl *Mülleimer hier* / *Hundekot-Behälter hier* (entsorgt und legt den Mülleimer an) / *Neuen Sack ablegen*.
+- **Kein Sack in der Hand, aber Mülleimer ≤ 15 m** → *Entsorgt* (nur Bestätigung): Am Mülleimer wird nie ein Sack abgelegt, dort kommt er direkt hinein. Hat die Uhr schon automatisch entsorgt und man drückt danach LAP, entstand sonst ein falscher neuer Sack (Feldtest 27.11.2026).
 - **sonst** → *Sack ablegen*.
+
+Was LAP gerade tut, steht klein unten auf den Datenseiten und der Mülleimer-Führung: „LAP: Aufgehoben“ (Alarm ausgelöst) bzw. „LAP: Entsorgen“ (Sack in der Hand am Mülleimer).
 
 *Entsorgt* über das Aktionsmenü ohne bekannten Mülleimer fragt dasselbe, statt *Neuen Sack ablegen* aber *Kein öffentlicher* (z. B. die Tonne daheim): Es wird nie automatisch ein Mülleimer angelegt, sonst landete die Haustonne öffentlich (und bei der Entwickler-Uhr sofort bestätigt) auf dem Server. Beim Speichern des Spaziergangs gelten getragene Säcke weiterhin still als heimgenommen.
 

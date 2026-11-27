@@ -30,6 +30,7 @@
     <string id="OpenDepots">Offene Sackdepots</string>
     <string id="AlarmOne">Sack hier!</string>
     <string id="AlarmMany">$1$ Säcke hier!</string>
+    <string id="LapDisposeHint">LAP: Entsorgen</string>
     <string id="AlarmHint">LAP: Aufgehoben</string>
     <string id="BagsOne">1 Sack</string>
     <string id="BagsMany">$1$ Säcke</string>

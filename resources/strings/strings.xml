@@ -30,6 +30,7 @@
     <string id="OpenDepots">Open bag depots</string>
     <string id="AlarmOne">Bag here!</string>
     <string id="AlarmMany">$1$ bags here!</string>
+    <string id="LapDisposeHint">LAP: dispose</string>
     <string id="AlarmHint">LAP: picked up</string>
     <string id="BagsOne">1 bag</string>
     <string id="BagsMany">$1$ bags</string>

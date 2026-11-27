@@ -118,6 +118,8 @@ Einstellbar: Datenseiten 1–3 (anzeigen, Layout 1–4 Felder, Felder), Mülleim
 - [ ] Ohne Bestätigung: Wiederholung nach 30 s, höchstens 3×
 - [ ] LAP auf dem Alarmbildschirm = Aufgehoben (UP/DOWN blendet ihn nur aus)
 - [ ] Direkt nach dem Ablegen nochmal LAP: zweiter Sack, kein Aufheben
+- [ ] Am Mülleimer nach automatischem Entsorgen LAP: nur „Entsorgt“, kein neuer Sack
+- [ ] Sack in der Hand am Mülleimer: unten „LAP: Entsorgen“
 - [ ] Sack in der Hand, LAP am bekannten Mülleimer: Entsorgt; ohne bekannten Mülleimer: Auswahl, „Mülleimer hier“ entsorgt und legt ihn an
 - [ ] Aktionsmenü → Entsorgt ohne Mülleimer: Auswahl mit „Kein öffentlicher“ (legt nichts an)
 - [ ] MENU halten → *Aufgehoben* steht oben → Alarm weg, Sack verschwindet von der Karte
@@ -132,7 +134,7 @@ Einstellbar: Datenseiten 1–3 (anzeigen, Layout 1–4 Felder, Felder), Mülleim
 - [ ] Handy mit Garmin Connect gekoppelt: nach dem Start erscheinen OSM-Mülleimer (grün) und Hundekot-Behälter (blau) auf der Karte; Mülleimer-Seite zeigt *nicht* dauerhaft „Mülleimer offline“
 - [ ] Falls doch offline: die Zahl in Klammern notieren (−104 = kein Handy, −300 = Zeitüberschreitung, −402/−403 = Antwort zu groß, 429/502/504 = Server überlastet, −2/−101 = Bluetooth/Warteschlange)
 - [ ] UP/DOWN: Datenseite → Mülleimer-Führung → Karte
-- [ ] Mülleimer-Führung: Pfeil (Kompass) + Distanz zum nächsten Mülleimer, Randpunkte für alle im Umkreis von 100 m; Hundekot-Behälter bevorzugt, wenn ≤ 20 m weiter
+- [ ] Mülleimer-Führung: Pfeil (Kompass) + Distanz zum nächsten Mülleimer, Randpunkte für alle im Umkreis von 200 m; Hundekot-Behälter bevorzugt, wenn ≤ 20 m weiter
 - [ ] Offenes Sackdepot: roter Pfeil + Distanz zum Sack, rote Randpunkte, Mülleimer-Distanz unten
 - [ ] Nach *Aufgehoben* springt die Uhr zur Mülleimer-Führung
 - [ ] Beim Mülleimer ≥ 3 s stehen bleiben → „Entsorgt? (Menü: rückgängig)“, zurück zur vorherigen Seite; MENU halten → *Entsorgen rückgängig* (30 s)

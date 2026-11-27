@@ -5,14 +5,14 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 
 // Mülleimer-Führung: big compass arrow + distance to the target bin (nearest,
-// Hundekot-Behälter preferred within +20 m); every bin within 100 m as a small
+// Hundekot-Behälter preferred within +20 m); every bin within 200 m as a small
 // marker at the screen edge in its direction.
 // Open Sackdepots come first: each is a red marker at the edge, and while one
 // is open the big arrow turns red and points to the nearest one; the target
 // bin then stays highlighted at the edge with its distance below.
 class BinGuideView extends WatchUi.View {
 
-    private const EDGE_RADIUS_M = 100.0;
+    private const EDGE_RADIUS_M = 200.0;
     private const DEPOT_RED = 0xE5202E;
 
     private var _timer as Timer.Timer?;
@@ -63,7 +63,7 @@ class BinGuideView extends WatchUi.View {
         var target = Bins.target(p[0], p[1]);
         var depot = DepotStore.nearest(here, DepotStore.STATE_OPEN);
 
-        // Edge markers for all bins within 100 m
+        // Edge markers for all bins within 200 m
         var ring = (w / 2 - 14).toFloat();
         var near = Bins.within(p[0], p[1], EDGE_RADIUS_M);
         for (var i = 0; i < near.size(); i++) {
@@ -125,6 +125,11 @@ class BinGuideView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(cx, h * 0.8, Graphics.FONT_XTINY, BinActions.label(target),
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+
+        // Bottom line: what LAP does now ("LAP: Entsorgen") wins over the rest.
+        if (LapAction.drawHint(dc, h * 0.89)) {
+            return;
         }
 
         // OSM status, subtle

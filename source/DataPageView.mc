@@ -77,6 +77,7 @@ class DataPageView extends WatchUi.View {
         }
 
         drawStatus(dc, w, h);
+        LapAction.drawHint(dc, h * 0.93);
     }
 
     private function drawField(dc as Graphics.Dc, x as Numeric, labelY as Numeric, valueY as Numeric,
