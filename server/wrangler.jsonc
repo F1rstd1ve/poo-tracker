@@ -21,6 +21,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Request rate per IP hash (abuse protection, docs/spec-server.md). A watch
+  // sends at most a few requests per minute; 429 makes it retry later.
+  "ratelimits": [
+    { "name": "RL_POST", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_GET", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ],
   // Worker logs in the dashboard (Workers > poo-tracker > Logs) and wrangler tail.
   "observability": { "enabled": true },
   "triggers": {

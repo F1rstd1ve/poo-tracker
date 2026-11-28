@@ -14,7 +14,7 @@
 <body>
 
 <h1>Datenschutzerklärung – Gassi-Depot</h1>
-<p><em>Stand: 10. November 2026</em></p>
+<p><em>Stand: 28. November 2026</em></p>
 
 <h2>Verantwortlich</h2>
 <p>Jörg Kotterer, E-Mail: <a href="mailto:joerg@kjoerg.at">joerg@kjoerg.at</a></p>
@@ -24,7 +24,7 @@
 <p>Gassi-Depot sendet nur dann Daten an den Gassi-Server, wenn du beim ersten Start <strong>„Teilen“</strong> zugestimmt hast. Du kannst das jederzeit auf der Uhr (MENU halten am Startbildschirm) oder in den App-Einstellungen wieder ausschalten.</p>
 <ul>
   <li><strong>Mülleimer laden:</strong> Die Uhr fragt Mülleimer-Kacheln ab. Eine Kachel deckt ein Gebiet von etwa 0,5 bis 40 km ab; daraus lässt sich nur grob ableiten, wo du bist. Außerhalb von Deutschland, Österreich und der Schweiz fragt die Uhr stattdessen den öffentlichen Overpass-Server von OpenStreetMap (overpass-api.de und Spiegelserver) mit einer auf etwa 500 m gerundeten Position.</li>
-  <li><strong>Mülleimer teilen</strong> (ab einer späteren Version): Position und Art eines Mülleimers, den du anlegst oder als „hier ist keiner“ meldest, eine zufällige anonyme Kennung der Uhr und die Uhrzeit.</li>
+  <li><strong>Mülleimer teilen</strong>: Position und Art eines Mülleimers, den du anlegst oder als „hier ist keiner“ meldest, beim Entsorgen an einem geteilten Mülleimer dessen Nummer (als Bestätigung), eine zufällige anonyme Kennung der Uhr und die Uhrzeit.</li>
 </ul>
 <p>Nicht gesendet werden: deine Strecken, deine Sackdepots, deine Position außerhalb der oben genannten Fälle, Name, E-Mail oder Geräte-Seriennummer.</p>
 
@@ -34,9 +34,9 @@
 <h2>Speicherdauer</h2>
 <ul>
   <li>Zugriffe auf Kacheln werden vom Gassi-Server nicht gespeichert. Der Hosting-Anbieter verarbeitet technisch bedingt IP-Adressen (siehe unten).</li>
-  <li>Zähler gegen Missbrauch (Kennung, IP-Adresse) werden nach 1 Tag gelöscht.</li>
+  <li>Zum Schutz vor Missbrauch wird die IP-Adresse nie im Klartext gespeichert, nur als nicht umkehrbarer Prüfwert mit täglich wechselndem Zusatz. Zähler gegen Missbrauch (Kennung, IP-Prüfwert) werden nach 1 Tag gelöscht; der IP-Prüfwert bei Mülleimern und Meldungen ebenfalls nach 1 Tag.</li>
   <li>Meldungen „hier ist keiner“ werden höchstens 12 Monate aufbewahrt.</li>
-  <li>Unbestätigte geteilte Mülleimer werden nach 6 Monaten gelöscht.</li>
+  <li>Unbestätigte geteilte Mülleimer werden nach 6 Monaten gelöscht, gemeldete („hier ist keiner“) nach 90 Tagen.</li>
 </ul>
 
 <h2>Geteilte Mülleimer sind gemeinfrei</h2>
@@ -54,7 +54,7 @@
 <hr>
 
 <h1 id="en">Privacy policy – Gassi-Depot</h1>
-<p><em>As of 10 November 2026</em></p>
+<p><em>As of 28 November 2026</em></p>
 
 <h2>Controller</h2>
 <p>Jörg Kotterer, e-mail: <a href="mailto:joerg@kjoerg.at">joerg@kjoerg.at</a></p>
@@ -64,7 +64,7 @@
 <p>Gassi-Depot only sends data to the Gassi server if you agreed to <strong>“Sharing”</strong> on first start. You can switch it off at any time on the watch (hold MENU on the start screen) or in the app settings.</p>
 <ul>
   <li><strong>Loading bins:</strong> the watch requests bin tiles. A tile covers roughly 0.5 to 40 km, so it only reveals your approximate area. Outside Germany, Austria and Switzerland the watch asks the public OpenStreetMap Overpass server (overpass-api.de and mirrors) instead, with a position rounded to about 500 m.</li>
-  <li><strong>Sharing bins</strong> (from a later version): position and type of a bin you add or report as “not here”, a random anonymous ID of the watch, and the time.</li>
+  <li><strong>Sharing bins</strong>: position and type of a bin you add or report as “not here”, the number of a shared bin when you dispose of a bag there (as a confirmation), a random anonymous ID of the watch, and the time.</li>
 </ul>
 <p>Not sent: your tracks, your bag drops, your position outside the cases above, name, e-mail or device serial number.</p>
 
@@ -74,9 +74,9 @@
 <h2>Retention</h2>
 <ul>
   <li>Tile requests are not stored by the Gassi server. The hosting provider processes IP addresses for technical reasons (see below).</li>
-  <li>Abuse counters (ID, IP address) are deleted after 1 day.</li>
+  <li>To prevent abuse, the IP address is never stored in plain text, only as a one-way hash with a daily changing salt. Abuse counters (ID, IP hash) are deleted after 1 day; the IP hash stored with bins and reports also after 1 day.</li>
   <li>“Not here” reports are kept for at most 12 months.</li>
-  <li>Unconfirmed shared bins are deleted after 6 months.</li>
+  <li>Unconfirmed shared bins are deleted after 6 months, reported ones (“not here”) after 90 days.</li>
 </ul>
 
 <h2>Shared bins are public domain</h2>

@@ -8,6 +8,12 @@
 //   GET  /api/v1/s/<ri>_<rj>  shared layer of one 0.4 degree root
 //   scheduled()               daily cleanup
 //
+// Abuse protection (docs/spec-server.md, "Missbrauch"): request rate per IP
+// (Cloudflare rate limiting bindings RL_POST / RL_GET), daily limits per
+// Kennung and IP, the 50 km rule for every event with a position, and the
+// rules "2 reports need 2 IPs" and "a confirmation never counts from the IP
+// that added the bin". IPs are only kept as a daily salted hash, at most 2 days.
+//
 // Plain ES module, no build step, no dependencies.
 
 const ROOT_DEG = 0.4;
@@ -25,6 +31,10 @@ const UNCONFIRMED_DAYS = 180;
 // long after adding it (ADR 0006): returning on another day is real use.
 const SELF_CONFIRM_S = 20 * 3600;
 const REPORT_DAYS = 365;
+// Bins hidden by reports can be restored by hand for this long, then deleted.
+const HIDDEN_DAYS = 90;
+// IP hashes stored with bins and reports are cleared after this.
+const IP_KEEP_S = DAY_S;
 const EARTH_M = 6371008.8;
 // Public default; set the secret IP_SALT to make the IP hashes unguessable.
 const IP_SALT = "gassi-depot-ip-v1";
@@ -44,11 +54,14 @@ export default {
     const path = url.pathname;
     if (path === "/api/v1/c") {
       if (request.method !== "POST") return methodNotAllowed("POST");
-      return contribute(request, env, url);
+      const ipHash = await ipHashOf(request, env);
+      if (await tooFast(env.RL_POST, ipHash)) return tooManyRequests();
+      return contribute(request, env, url, ipHash);
     }
     const m = LAYER_RE.exec(path);
     if (m) {
       if (request.method !== "GET") return methodNotAllowed("GET");
+      if (await tooFast(env.RL_GET, await ipHashOf(request, env))) return tooManyRequests();
       return layer(env, ctx, url, Number(m[1]), Number(m[2]));
     }
     return env.ASSETS.fetch(request);
@@ -75,6 +88,32 @@ function badRequest(msg) {
 
 function methodNotAllowed(allow) {
   return json({ err: "method" }, 405, { Allow: allow });
+}
+
+function tooManyRequests() {
+  return json({ err: "rate" }, 429, { "Retry-After": "60", "Cache-Control": "no-store" });
+}
+
+// Cloudflare rate limiting binding (wrangler.jsonc "ratelimits"), keyed by
+// the IP hash. Without the binding (or if it fails) nothing is limited.
+async function tooFast(limiter, key) {
+  if (!limiter) return false;
+  try {
+    const { success } = await limiter.limit({ key });
+    return !success;
+  } catch {
+    return false;
+  }
+}
+
+function utcDay(now) {
+  return new Date(now * 1000).toISOString().slice(0, 10);
+}
+
+// Daily salted SHA-256 of the client IP, never the address itself.
+async function ipHashOf(request, env) {
+  const day = utcDay(Math.floor(Date.now() / 1000));
+  return sha256Hex(day + "|" + (env.IP_SALT || IP_SALT) + "|" + clientIp(request, env));
 }
 
 function rootOf(lat, lon) {
@@ -128,7 +167,7 @@ function layerCacheKey(origin, root) {
 
 // ------------------------------------------------------- POST /api/v1/c
 
-async function contribute(request, env, url) {
+async function contribute(request, env, url, ipHash) {
   const text = await request.text();
   if (text.length > MAX_BODY) return badRequest("size");
   let body;
@@ -142,10 +181,9 @@ async function contribute(request, env, url) {
   if (!Array.isArray(body.e) || body.e.length > MAX_EVENTS) return badRequest("e");
 
   const now = Math.floor(Date.now() / 1000);
-  const day = new Date(now * 1000).toISOString().slice(0, 10);
+  const day = utcDay(now);
   const uid = body.u.toLowerCase();
-  const ip = clientIp(request, env);
-  const ipKey = "ip:" + (await sha256Hex(day + "|" + (env.IP_SALT || IP_SALT) + "|" + ip));
+  const ipKey = "ip:" + ipHash;
   const uKey = "u:" + uid;
 
   const [{ results: rows }, { results: trustedRows }] = await env.DB.batch([
@@ -167,7 +205,7 @@ async function contribute(request, env, url) {
   };
 
   const c = {
-    env, uid, now,
+    env, uid, now, ipHash,
     // Trusted Kennung (table trusted): its bins are confirmed at once.
     trusted: trustedRows.length > 0,
     u: counter(uKey),
@@ -212,6 +250,17 @@ function overLimit(c, what) {
     : c.u.other >= MAX_OTHER || c.ip.other >= MAX_OTHER;
 }
 
+// 50 km rule: every event with a position must lie within FAR_M of the
+// Kennung's first position of the day (which the first such event sets).
+function far(c, lat, lon) {
+  if (c.u.anchorLat == null) {
+    c.u.anchorLat = lat;
+    c.u.anchorLon = lon;
+    return false;
+  }
+  return distM(c.u.anchorLat, c.u.anchorLon, lat, lon) > FAR_M;
+}
+
 function count(c, what) {
   for (const k of [c.u, c.ip]) {
     if (what === "add") {
@@ -241,7 +290,7 @@ async function nearBins(env, kind, lat, lon) {
   const dLat = m / 111000;
   const dLon = m / (111000 * Math.max(0.01, Math.cos((lat * Math.PI) / 180)));
   const { results } = await env.DB
-    .prepare("SELECT id, lat, lon, uid, confirmed, root, created FROM bins WHERE kind = ? AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?")
+    .prepare("SELECT id, lat, lon, uid, confirmed, root, created, ip FROM bins WHERE kind = ? AND hidden_at IS NULL AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?")
     .bind(kind, lat - dLat, lat + dLat, lon - dLon, lon + dLon)
     .all();
   return results
@@ -258,7 +307,7 @@ async function add(c, ev) {
   if (!kind || !validCoord(lat, lon)) return BAD;
   const imprecise = ev.i === 1 || ev.i === true;
   if (overLimit(c, "add")) return LIMIT;
-  if (c.u.anchorLat != null && distM(c.u.anchorLat, c.u.anchorLon, lat, lon) > FAR_M) return FAR;
+  if (far(c, lat, lon)) return FAR;
 
   const near = await nearBins(c.env, kind, lat, lon);
   let res;
@@ -272,29 +321,36 @@ async function add(c, ev) {
     }
     res = { s: own.id, f: own.confirmed ? 1 : 0 };
   } else if (!imprecise && near.length) {
-    // Another uid with precise GPS confirms the nearest existing bin.
+    // Another uid with precise GPS confirms the nearest existing bin - but
+    // not from the IP that added it (2 Kennungen of one person).
     const b = near[0];
-    if (!b.confirmed) await confirm(c, b.id, b.root);
-    res = { s: b.id, f: 1 };
+    if (!b.confirmed && othersConfirm(c, b)) {
+      await confirm(c, b.id, b.root);
+      b.confirmed = 1;
+    }
+    res = { s: b.id, f: b.confirmed ? 1 : 0 };
   } else {
     // New (or imprecise) contribution: own entry, unconfirmed unless the
     // Kennung is trusted and the GPS precise.
     const root = rootKey(lat, lon);
     const conf = c.trusted && !imprecise ? 1 : 0;
     const row = await c.env.DB
-      .prepare("INSERT INTO bins (lat, lon, kind, confirmed, uid, imprecise, created, root, confirmed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
-      .bind(lat, lon, kind, conf, c.uid, imprecise ? 1 : 0, c.now, root, conf ? c.now : null)
+      .prepare("INSERT INTO bins (lat, lon, kind, confirmed, uid, imprecise, created, root, confirmed_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+      .bind(lat, lon, kind, conf, c.uid, imprecise ? 1 : 0, c.now, root, conf ? c.now : null, c.ipHash)
       .first();
     c.touched.add(root);
     res = { s: row.id, f: conf };
   }
 
   count(c, "add");
-  if (c.u.anchorLat == null) {
-    c.u.anchorLat = lat;
-    c.u.anchorLon = lon;
-  }
   return res;
+}
+
+// A confirmation by another Kennung counts unless it comes from the IP that
+// added the bin on the same day (the stored hash is daily and kept 1 day).
+// Trusted Kennungen always count.
+function othersConfirm(c, b) {
+  return c.trusted || !b.ip || b.ip !== c.ipHash;
 }
 
 function selfConfirmS(env) {
@@ -310,20 +366,20 @@ async function confirm(c, id, root) {
 }
 
 // "r": report "Hier ist kein Mülleimer" for a shared (s > 0) or OSM (s = 0) bin.
+// Hidden for everyone once 2 different Kennungen from 2 different IPs (or on
+// different days) reported it. A shared bin is only hidden (hidden_at), so it
+// can be restored by hand; it is deleted after HIDDEN_DAYS.
 async function report(c, ev) {
   const db = c.env.DB;
   if (validId(ev.s)) {
     if (overLimit(c, "other")) return LIMIT;
+    const bin = await db.prepare("SELECT lat, lon, root FROM bins WHERE id = ? AND hidden_at IS NULL").bind(ev.s).first();
+    if (!bin) return OK; // already gone
+    if (far(c, bin.lat, bin.lon)) return FAR;
     count(c, "other");
-    const target = "s:" + ev.s;
-    const [, cnt, bin] = await db.batch([
-      db.prepare("INSERT OR IGNORE INTO reports (target, uid, created) VALUES (?, ?, ?)").bind(target, c.uid, c.now),
-      db.prepare("SELECT COUNT(*) AS n FROM reports WHERE target = ?").bind(target),
-      db.prepare("SELECT root FROM bins WHERE id = ?").bind(ev.s),
-    ]);
-    if (cnt.results[0].n >= 2 && bin.results.length) {
-      await db.prepare("DELETE FROM bins WHERE id = ?").bind(ev.s).run();
-      c.touched.add(bin.results[0].root);
+    if (await addReport(c, "s:" + ev.s)) {
+      const res = await db.prepare("UPDATE bins SET hidden_at = ? WHERE id = ? AND hidden_at IS NULL").bind(c.now, ev.s).run();
+      if (res.meta.changes) c.touched.add(bin.root);
     }
     return OK;
   }
@@ -333,15 +389,11 @@ async function report(c, ev) {
   const kind = KINDS[ev.k];
   if (!kind || !validCoord(ev.la, ev.lo)) return BAD;
   if (overLimit(c, "other")) return LIMIT;
+  if (far(c, ev.la, ev.lo)) return FAR;
   count(c, "other");
   const lat5 = Math.round(ev.la * 1e5);
   const lon5 = Math.round(ev.lo * 1e5);
-  const target = "o:" + kind + ":" + lat5 + ":" + lon5;
-  const [, cnt] = await db.batch([
-    db.prepare("INSERT OR IGNORE INTO reports (target, uid, created) VALUES (?, ?, ?)").bind(target, c.uid, c.now),
-    db.prepare("SELECT COUNT(*) AS n FROM reports WHERE target = ?").bind(target),
-  ]);
-  if (cnt.results[0].n >= 2) {
+  if (await addReport(c, "o:" + kind + ":" + lat5 + ":" + lon5)) {
     const root = rootKey(lat5 / 1e5, lon5 / 1e5);
     const res = await db
       .prepare("INSERT OR IGNORE INTO hidden_osm (kind, lat5, lon5, root, created) VALUES (?, ?, ?, ?, ?)")
@@ -352,17 +404,33 @@ async function report(c, ev) {
   return OK;
 }
 
+// Stores the report; true once 2 Kennungen from 2 IPs reported the target.
+// Reports older than a day have no IP hash any more and count as distinct.
+async function addReport(c, target) {
+  const db = c.env.DB;
+  const [, cnt] = await db.batch([
+    db.prepare("INSERT OR IGNORE INTO reports (target, uid, created, ip) VALUES (?, ?, ?, ?)").bind(target, c.uid, c.now, c.ipHash),
+    db.prepare("SELECT COUNT(*) AS nu, COUNT(DISTINCT ip) + SUM(ip IS NULL) AS ni FROM reports WHERE target = ?").bind(target),
+  ]);
+  const r = cnt.results[0];
+  return r.nu >= 2 && r.ni >= 2;
+}
+
 // "f": disposal at a shared bin (or "Ist noch da – bestätigen") confirms it:
 // a bin of another uid at once, an own bin at least SELF_CONFIRM_S after it
 // was added. Answers {"ok":1,"f":0|1} with the resulting state.
 async function confirmByDisposal(c, ev) {
   if (!validId(ev.s)) return BAD;
   if (overLimit(c, "other")) return LIMIT;
-  count(c, "other");
-  const b = await c.env.DB.prepare("SELECT uid, confirmed, root, created FROM bins WHERE id = ?").bind(ev.s).first();
+  const b = await c.env.DB
+    .prepare("SELECT uid, confirmed, root, created, lat, lon, ip FROM bins WHERE id = ? AND hidden_at IS NULL")
+    .bind(ev.s).first();
   if (!b) return BAD;
+  if (far(c, b.lat, b.lon)) return FAR;
+  count(c, "other");
   let confirmed = !!b.confirmed;
-  if (!confirmed && (b.uid !== c.uid || c.trusted || c.now - b.created >= selfConfirmS(c.env))) {
+  const own = b.uid === c.uid;
+  if (!confirmed && (own ? c.trusted || c.now - b.created >= selfConfirmS(c.env) : othersConfirm(c, b))) {
     await confirm(c, ev.s, b.root);
     confirmed = true;
   }
@@ -393,7 +461,7 @@ async function layer(env, ctx, url, ri, rj) {
   if (hit) return hit;
 
   const [bins, hidden] = await env.DB.batch([
-    env.DB.prepare("SELECT id, kind, confirmed, lat, lon FROM bins WHERE root = ? ORDER BY id").bind(root),
+    env.DB.prepare("SELECT id, kind, confirmed, lat, lon FROM bins WHERE root = ? AND hidden_at IS NULL ORDER BY id").bind(root),
     env.DB.prepare("SELECT kind, lat5, lon5 FROM hidden_osm WHERE root = ? ORDER BY kind, lat5, lon5").bind(root),
   ]);
   // SW corner of the root in 1e-5 degrees (integers, no rounding drift).
@@ -423,12 +491,15 @@ async function layer(env, ctx, url, ri, rj) {
 
 async function cleanup(env) {
   const now = Math.floor(Date.now() / 1000);
-  const today = new Date(now * 1000).toISOString().slice(0, 10);
+  const today = utcDay(now);
   const db = env.DB;
   const res = await db.batch([
     db.prepare("DELETE FROM bins WHERE confirmed = 0 AND created < ?").bind(now - UNCONFIRMED_DAYS * DAY_S),
+    db.prepare("DELETE FROM bins WHERE hidden_at < ?").bind(now - HIDDEN_DAYS * DAY_S),
     db.prepare("DELETE FROM reports WHERE created < ?").bind(now - REPORT_DAYS * DAY_S),
     db.prepare("DELETE FROM counters WHERE day < ?").bind(today),
+    db.prepare("UPDATE bins SET ip = NULL WHERE ip IS NOT NULL AND created < ?").bind(now - IP_KEEP_S),
+    db.prepare("UPDATE reports SET ip = NULL WHERE ip IS NOT NULL AND created < ?").bind(now - IP_KEEP_S),
   ]);
   console.log("cleanup", JSON.stringify(res.map((r) => r.meta.changes)));
 }

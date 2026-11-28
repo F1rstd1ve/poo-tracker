@@ -26,3 +26,14 @@ Deshalb betreibt Gassi-Depot einen eigenen **Gassi-Server** auf Cloudflare (Grat
 - Datenschutzerklärung (Deutsch/Englisch) und Zustimmungsabfrage sind Pflicht, ebenso „© OpenStreetMap-Mitwirkende“ in App und Store.
 - Die Server-Adresse ist in der App fest eingebaut; ein Adresswechsel braucht ein App-Update.
 - Wer Konten verwaltet: Cloudflare-Konto, `wrangler login` und das GitHub-Secret richtet der Nutzer ein.
+
+## Nachtrag 28.11.2026: Missbrauchsschutz ohne Login
+
+Ein Sicherheits-Check zeigte: Weil sich jeder beliebig viele Kennungen ausdenken kann, hätte eine einzelne Person mit 2 Kennungen jeden Mülleimer wegmelden oder eigene Fake-Mülleimer bestätigen können, und ein Skript hätte das Gratis-Kontingent leerfluten können. Ein Login oder App-Schlüssel hilft nicht (der Schlüssel stünde lesbar in der App). Stattdessen:
+
+- **2 Meldungen brauchen 2 IP-Adressen** (oder 2 Tage), und eine **Bestätigung zählt nicht von der IP-Adresse des Anlegens** am selben Tag. Eine Fälschung braucht damit zwei Internetanschlüsse. IP-Adressen nur als Tages-Hash, bei Mülleimern und Meldungen nach 1 Tag gelöscht.
+- **Ausblenden statt Löschen:** gemeldete Mülleimer 90 Tage wiederherstellbar.
+- **50-km-Regel** auch für Meldungen und Bestätigungen.
+- **Anfrage-Bremse** pro IP (Cloudflare Rate Limiting, 20 POST / 60 GET pro Minute).
+
+Verworfen: Position beim Bestätigen mitschicken und prüfen – die Positionen aller Mülleimer sind öffentlich, ein Skript schickt sie einfach mit; der Schutz wäre gering, bräuchte aber ein App-Update und mehr Standortdaten.

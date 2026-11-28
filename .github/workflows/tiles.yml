@@ -69,7 +69,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if $WRANGLER d1 execute poo-tracker --remote --json \
-               --command "SELECT id,lat,lon,kind,confirmed FROM bins" > /tmp/shared.json 2> /tmp/shared.err \
+               --command "SELECT id,lat,lon,kind,confirmed FROM bins WHERE hidden_at IS NULL" > /tmp/shared.json 2> /tmp/shared.err \
              && python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d, list) and all(isinstance(x, dict) and x.get("success") for x in d) else 1)' /tmp/shared.json
           then
             echo "ok=1" >> "$GITHUB_OUTPUT"

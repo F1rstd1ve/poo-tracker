@@ -49,12 +49,16 @@ Entschieden im Grilling vom 11.11.2026 (ADR 0006).
 - **Gleicher Mülleimer** = gleiche Art (Mülleimer / Hundekot-Behälter) und höchstens **8 m** Abstand. Gilt auf dem Server und auf der Uhr (Duplikat-Frage beim Anlegen).
 - **Anlegen:** Neu angelegt ist ein geteilter Mülleimer sofort für alle sichtbar, aber *unbestätigt*. Legt eine **andere** Kennung mit genauem GPS denselben Mülleimer an, wird er *bestätigt* (kein zweiter Eintrag). Ein Beitrag mit ungenauem GPS bestätigt nie, sondern wird ein eigener unbestätigter Eintrag. Dieselbe Kennung erzeugt kein Duplikat (der Server antwortet mit dem vorhandenen Eintrag); ist dieser unbestätigt, mindestens **20 Stunden** alt und das GPS genau, wird er dabei bestätigt (**Selbst bestätigen**).
 - **Entsorgt** innerhalb von 8 m eines geteilten Mülleimers bestätigt ihn: den einer anderen Kennung sofort, den eigenen frühestens 20 Stunden nach dem Anlegen. OSM-Mülleimer werden nicht bestätigt.
-- **Meldung** („Hier ist kein Mülleimer“): auf der eigenen Uhr sofort weg; für alle weg nach Meldungen von **2 verschiedenen Kennungen**. Gilt für geteilte und OSM-Mülleimer (OSM-Mülleimer werden über Art und Koordinate auf 1e-5° erkannt).
+- **Meldung** („Hier ist kein Mülleimer“): auf der eigenen Uhr sofort weg; für alle ausgeblendet nach Meldungen von **2 verschiedenen Kennungen von 2 verschiedenen IP-Adressen** (oder an verschiedenen Tagen). Gilt für geteilte und OSM-Mülleimer (OSM-Mülleimer werden über Art und Koordinate auf 1e-5° erkannt). Ein geteilter Mülleimer wird dabei nur ausgeblendet (`hidden_at`), nicht gelöscht: 90 Tage lang von Hand wiederherstellbar, dann gelöscht.
+- **Bestätigen durch andere** (Anlegen oder Entsorgt) zählt nicht, wenn es am selben Tag von derselben IP-Adresse kommt wie das Anlegen – sonst könnte eine Person mit zwei Kennungen ihre eigenen Fake-Mülleimer bestätigen. Vertrauenswürdige Kennungen sind ausgenommen.
 - **Vertrauenswürdige Kennungen** (Tabelle `trusted`): ihre Mülleimer sind mit genauem GPS sofort bestätigt, sie bestätigen auch eigene ohne 20-Stunden-Wartezeit. Eintragen nur von Hand: `wrangler d1 execute poo-tracker --remote --command "INSERT INTO trusted (uid, note, created) VALUES ('<Kennung>', '<Notiz>', unixepoch())"`. Schaltet der Nutzer das Teilen aus und wieder ein, bekommt die Uhr eine neue Kennung – dann neu eintragen.
 - **Löschen:** eigene, noch unbestätigte Mülleimer (gleiche Kennung).
 - **OSM gegen geteilt** (wöchentlicher Kachel-Bau): unbestätigter geteilter Mülleimer mit OSM-Mülleimer gleicher Art ≤ 8 m → der geteilte wird gelöscht. Bestätigter geteilter Mülleimer → der OSM-Mülleimer wird aus den Kacheln entfernt.
-- **Grenzen:** höchstens 30 Anlegen und 30 Meldungen (inkl. Bestätigungen/Löschen) pro Tag (UTC) je Kennung **und** je IP-Adresse (IP nur als Hash mit Tages-Salz). Ein Anlegen weiter als 50 km vom ersten Anlegen derselben Kennung am selben Tag wird abgelehnt. Abgelehnte Beiträge bleiben auf der Uhr in der Warteschlange und werden später erneut gesendet.
-- **Aufräumen** (täglicher Cron): unbestätigte nach 6 Monaten, Meldungen nach 12 Monaten, Zähler nach 1 Tag.
+- **Grenzen:** höchstens 30 Anlegen und 30 Meldungen (inkl. Bestätigungen/Löschen) pro Tag (UTC) je Kennung **und** je IP-Adresse (IP nur als Hash mit Tages-Salz). **50-km-Regel:** Jedes Ereignis mit Ort (Anlegen, Meldung, Bestätigung – bei den beiden letzten zählt der Ort des Mülleimers) weiter als 50 km von der ersten Position derselben Kennung am selben Tag wird abgelehnt. Abgelehnte Beiträge bleiben auf der Uhr in der Warteschlange und werden später erneut gesendet.
+- **Anfrage-Bremse:** höchstens 20 `POST` und 60 `GET` pro Minute je IP-Adresse (Cloudflare Rate Limiting, Bindings `RL_POST`/`RL_GET` in `wrangler.jsonc`, Schlüssel = IP-Hash). Darüber HTTP 429; die Uhr versucht es nach 2 Minuten erneut. Schützt das Gratis-Kontingent vor Fluten.
+- **IP-Adressen** werden nie im Klartext gespeichert, nur als SHA-256 mit Tages-Salz und geheimem `IP_SALT`; bei Mülleimern und Meldungen wird der Hash nach 1 Tag gelöscht.
+- **Aufräumen** (täglicher Cron): unbestätigte nach 6 Monaten, ausgeblendete nach 90 Tagen, Meldungen nach 12 Monaten, Zähler nach 1 Tag, IP-Hashes bei Mülleimern und Meldungen nach 1 Tag.
+- **Bewusst offen:** Eine einzelne Kennung kann ihre eigenen Mülleimer nach 20 Stunden selbst bestätigen (gewollt, siehe ADR 0006); mehrere Kennungen über mehrere Internetanschlüsse oder Tage verteilt bleiben möglich. Gegen solche Fälle: Ausblenden statt Löschen und die Admin-Seite (Etappe C).
 - Kein App-Schlüssel (das Repository ist öffentlich). Aufräumen von Unsinn über die Admin-Seite (Etappe C).
 
 ### API (Worker, `server/src/index.js`)
@@ -79,7 +83,7 @@ Basis `https://poo-tracker.kjoerg.workers.dev/api/v1`. Alle Antworten JSON, Koor
   - `f`: `{"ok": 1, "f": 0|1}` (Zustand danach)
   - sonst `{"ok": 1}`
   - Fehler je Ereignis: `{"err": "limit"}` (später erneut), `{"err": "far"}` (50-km-Regel, später erneut), `{"err": "bad"}` (verwerfen)
-- Ganze Anfrage ungültig (kein JSON, Kennung falsch, > 10 Ereignisse): HTTP 400.
+- Ganze Anfrage ungültig (kein JSON, Kennung falsch, > 10 Ereignisse): HTTP 400. Zu viele Anfragen: HTTP 429 `{"err": "rate"}`.
 
 **`GET /api/v1/s/<ri>_<rj>`** – geteilte Ebene einer 0,4°-Wurzel (gleiches Raster wie t1):
 
@@ -96,11 +100,19 @@ Basis `https://poo-tracker.kjoerg.workers.dev/api/v1`. Alle Antworten JSON, Koor
 D1-Datenbank `poo-tracker` (Region EEUR), Tabellen über `wrangler d1 migrations apply poo-tracker --remote`; die Action wendet neue Migrationen vor jedem Deployment an.
 
 
-- `bins(id, lat, lon, kind, confirmed, uid, imprecise, created, confirmed_at)`
-- `reports(target, uid, created)` – `target` = `s:<id>` oder `o:<k>:<lat5>:<lon5>`; eindeutig je (`target`, `uid`)
+- `bins(id, lat, lon, kind, confirmed, uid, imprecise, created, confirmed_at, ip, hidden_at)` – `ip` = IP-Hash des Anlegens (1 Tag), `hidden_at` = durch Meldungen ausgeblendet (Migration 0003)
+- `reports(target, uid, created, ip)` – `target` = `s:<id>` oder `o:<k>:<lat5>:<lon5>`; eindeutig je (`target`, `uid`)
 - `hidden_osm(kind, lat5, lon5, root)` – OSM-Mülleimer mit 2 Meldungen
 - `counters(day, key, n_add, n_other, anchor_lat, anchor_lon)` – `key` = `u:<Kennung>` oder `ip:<Hash>`
 - `trusted(uid, note, created)` – vertrauenswürdige Kennungen (Migration 0002)
+
+**Ausgeblendeten Mülleimer wiederherstellen** (z. B. nach Unfug):
+
+```bash
+npx wrangler d1 execute poo-tracker --remote --command "UPDATE bins SET hidden_at = NULL WHERE id = <id>; DELETE FROM reports WHERE target = 's:<id>'"
+```
+
+Ausgeblendeten OSM-Mülleimer: `DELETE FROM hidden_osm WHERE kind = <k> AND lat5 = <lat5> AND lon5 = <lon5>` und die zugehörigen `reports` (`o:<k>:<lat5>:<lon5>`).
 
 ### Uhr
 
@@ -113,11 +125,11 @@ D1-Datenbank `poo-tracker` (Region EEUR), Tabellen über `wrangler d1 migrations
 
 ### Kachel-Bau mit geteilten Mülleimern
 
-Die Action exportiert vor dem Bau `SELECT id,lat,lon,kind,confirmed FROM bins` (`wrangler d1 execute --remote --json`) und übergibt ihn an `build_tiles.py --shared … --delete-sql …`: OSM-Mülleimer ≤ 8 m neben einem bestätigten geteilten gleicher Art fallen aus den Kacheln; unbestätigte geteilte ≤ 8 m neben einem OSM-Mülleimer werden nach dem Deployment gelöscht. Klappt der Export nicht (z. B. Token ohne D1-Recht), werden die Kacheln nur aus OSM gebaut (Warnung im Lauf).
+Die Action exportiert vor dem Bau `SELECT id,lat,lon,kind,confirmed FROM bins WHERE hidden_at IS NULL` (`wrangler d1 execute --remote --json`) und übergibt ihn an `build_tiles.py --shared … --delete-sql …`: OSM-Mülleimer ≤ 8 m neben einem bestätigten geteilten gleicher Art fallen aus den Kacheln; unbestätigte geteilte ≤ 8 m neben einem OSM-Mülleimer werden nach dem Deployment gelöscht. Klappt der Export nicht (z. B. Token ohne D1-Recht), werden die Kacheln nur aus OSM gebaut (Warnung im Lauf).
 
 ### Test
 
-`server/test/api_test.sh` gegen `wrangler dev --local --var TEST_IP_HEADER:X-Test-IP` (74 Prüfungen); `server/test/self_confirm_test.sh` gegen einen Dev-Server mit zusätzlich `--var SELF_CONFIRM_S:0`. Nie gegen den echten Server ausführen; `TEST_IP_HEADER` nie in Produktion setzen.
+`server/test/api_test.sh` gegen `wrangler dev --local --var TEST_IP_HEADER:X-Test-IP` (86 Prüfungen, darunter Angriffe: zweite Kennung von derselben IP meldet weg / bestätigt, 50 km bei Meldung und Bestätigung, 25 Anfragen pro Minute); `server/test/self_confirm_test.sh` gegen einen Dev-Server mit zusätzlich `--var SELF_CONFIRM_S:0`. Nie gegen den echten Server ausführen; `TEST_IP_HEADER` nie in Produktion setzen.
 
 ## Offen
 

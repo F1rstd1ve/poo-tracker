@@ -107,7 +107,9 @@ check "imprecise -> unconfirmed" 0 "$(echo "$BODY" | jq -r '.r[0].f')"
 
 read -r la lo <<<"$(off "$P1LA" "$P1LO" 0 -4)"
 post "$U3" "$IP" "[$(ev_add g "$la" "$lo")]"
-check "precise by other uid 4 m away -> confirms" "{\"s\":$S1,\"f\":1}" "$(res 0)"
+check "other uid from the adder's IP -> not confirmed" "{\"s\":$S1,\"f\":0}" "$(res 0)"
+post "$U3" "$(new_ip)" "[$(ev_add g "$la" "$lo")]"
+check "precise by other uid 4 m away, other IP -> confirms" "{\"s\":$S1,\"f\":1}" "$(res 0)"
 
 post "$U1" "$IP" "[$(ev_add g "$P1LA" "$P1LO")]"
 check "owner adds again -> confirmed existing" "{\"s\":$S1,\"f\":1}" "$(res 0)"
@@ -118,6 +120,7 @@ check "layer: imprecise bin unconfirmed" "0" "$(entry "$S2" | cut -d, -f3)"
 
 # ------------------------------------------------- kind and distance rules
 echo "different kind / distance"
+IP=$(new_ip)
 U4=$(new_uid)
 read -r la lo <<<"$(off "$P1LA" "$P1LO" 5 0)"
 post "$U4" "$IP" "[$(ev_add d "$la" "$lo")]"
@@ -135,14 +138,15 @@ T2=$(sid 0)
 check_ne "9 m away -> separate" "$T1" "$T2"
 check "9 m away -> unconfirmed" 0 "$(echo "$BODY" | jq -r '.r[0].f')"
 read -r la lo <<<"$(off "$QLA" "$QLO" 0 -7.5)"
-post "$U8" "$IP" "[$(ev_add g "$la" "$lo")]"
+post "$U8" "$(new_ip)" "[$(ev_add g "$la" "$lo")]"
 check "7.5 m away -> confirms" "{\"s\":$T1,\"f\":1}" "$(res 0)"
 
 # ----------------------------------------------------------------- reports
 echo "reports"
+IP=$(new_ip); IPB=$(new_ip)
 read -r RLA RLO <<<"$(spot 3)"
 RROOT=$(root_of "$RLA" "$RLO")
-U9=$(new_uid); U10=$(new_uid); U11=$(new_uid)
+U9=$(new_uid); U10=$(new_uid); U11=$(new_uid); UA=$(new_uid)
 post "$U9" "$IP" "[$(ev_add g "$RLA" "$RLO")]"
 B=$(sid 0)
 post "$U10" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$RLA,\"lo\":$RLO,\"s\":$B}]"
@@ -151,10 +155,18 @@ post "$U10" "$IP" "[{\"t\":\"r\",\"s\":$B}]"
 check "report 1 again by same uid -> ok" '{"ok":1}' "$(res 0)"
 get_layer "$RROOT"
 check_ne "shared bin still visible after one uid" "" "$(entry "$B")"
-post "$U11" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$RLA,\"lo\":$RLO,\"s\":$B}]"
-check "report 2 -> ok" '{"ok":1}' "$(res 0)"
+# Attack: a second Kennung from the same IP must not be enough.
+post "$UA" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$RLA,\"lo\":$RLO,\"s\":$B}]"
+check "report by 2nd uid from same IP -> ok" '{"ok":1}' "$(res 0)"
 get_layer "$RROOT"
-check "shared bin hidden after 2 uids" "" "$(entry "$B")"
+check_ne "2 uids from one IP do not hide a bin" "" "$(entry "$B")"
+post "$U11" "$IPB" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$RLA,\"lo\":$RLO,\"s\":$B}]"
+check "report 2 from another IP -> ok" '{"ok":1}' "$(res 0)"
+get_layer "$RROOT"
+check "shared bin hidden after 2 uids from 2 IPs" "" "$(entry "$B")"
+post "$(new_uid)" "$(new_ip)" "[$(ev_add g "$RLA" "$RLO")]"
+check_ne "re-adding at a hidden bin -> new bin" "$B" "$(sid 0)"
+check "re-added bin unconfirmed" 0 "$(echo "$BODY" | jq -r '.r[0].f')"
 
 # OSM bin, recognised by kind + coordinate on 1e-5 degrees.
 read -r OLA OLO <<<"$(off "$RLA" "$RLO" 50 0)"
@@ -166,16 +178,23 @@ post "$U10" "$IP" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$OLA,\"lo\":$OLO,\"s\":0}]"
 check "OSM report 1 -> ok" '{"ok":1}' "$(res 0)"
 get_layer "$RROOT"
 check_hasnt "OSM bin not hidden after one uid" "$OH" "$LH"
-post "$U11" "$IP" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$OLA,\"lo\":$OLO,\"s\":0}]"
+post "$UA" "$IP" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$OLA,\"lo\":$OLO,\"s\":0}]"
+get_layer "$RROOT"
+check_hasnt "OSM bin: 2 uids from one IP do not hide it" "$OH" "$LH"
+post "$U11" "$IPB" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$OLA,\"lo\":$OLO,\"s\":0}]"
 check "OSM report 2 -> ok" '{"ok":1}' "$(res 0)"
 get_layer "$RROOT"
-check_has "OSM bin hidden after 2 uids" "$OH" "$LH"
+check_has "OSM bin hidden after 2 uids from 2 IPs" "$OH" "$LH"
 post "$U9" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$OLA,\"lo\":$OLO,\"s\":0}]"
 get_layer "$RROOT"
 check_hasnt "OSM report of the other kind is separate" "${OH/#2,/1,}" "$LH"
+read -r la lo <<<"$(off "$RLA" "$RLO" 55000 0)"
+post "$U10" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$la,\"lo\":$lo,\"s\":0}]"
+check "report 55 km from first position -> far" '{"err":"far"}' "$(res 0)"
 
 # ----------------------------------------------------- delete and confirm
 echo "delete own (x) / confirm by disposal (f)"
+IP=$(new_ip)
 read -r XLA XLO <<<"$(spot 4)"
 XROOT=$(root_of "$XLA" "$XLO")
 U12=$(new_uid); U13=$(new_uid); U14=$(new_uid)
@@ -199,6 +218,8 @@ read -r la2 lo2 <<<"$(off "$XLA" "$XLO" 32 0)"
 post "$U12" "$IP" "[$(ev_add d "$la2" "$lo2")]"
 check "same uid re-add within 20 h -> existing, not confirmed" "{\"s\":$YB,\"f\":0}" "$(res 0)"
 post "$U14" "$IP" "[{\"t\":\"f\",\"s\":$YB}]"
+check "f by other uid from the adder's IP -> not confirmed" '{"ok":1,"f":0}' "$(res 0)"
+post "$U14" "$(new_ip)" "[{\"t\":\"f\",\"s\":$YB}]"
 check "f by other uid -> ok, confirmed" '{"ok":1,"f":1}' "$(res 0)"
 get_layer "$XROOT"
 check "f by other uid confirms" "$YB,2,1" "$(entry "$YB" | cut -d, -f1-3)"
@@ -208,6 +229,10 @@ get_layer "$XROOT"
 check_ne "confirmed bin kept" "" "$(entry "$YB")"
 post "$U14" "$IP" '[{"t":"f","s":999999999}]'
 check "f on unknown bin -> bad" '{"err":"bad"}' "$(res 0)"
+U14b=$(new_uid)
+read -r la lo <<<"$(off "$XLA" "$XLO" 55000 0)"
+post "$U14b" "$(new_ip)" "[$(ev_add g "$la" "$lo"),{\"t\":\"f\",\"s\":$YB}]"
+check "f 55 km from first position -> far" '{"err":"far"}' "$(res 1)"
 
 # ------------------------------------------------------------------ limits
 echo "limits"
@@ -257,6 +282,7 @@ check "adds still allowed after other limit" 0 "$(echo "$BODY" | jq -r '.r[0].f'
 
 # ------------------------------------------------------------ 50 km rule
 echo "50 km rule"
+IP=$(new_ip)
 read -r FLA FLO <<<"$(spot 8)"
 U21=$(new_uid)
 post "$U21" "$IP" "[$(ev_add g "$FLA" "$FLO")]"
@@ -273,6 +299,7 @@ check "50 km rule inside one batch -> far" '{"err":"far"}' "$(res 1)"
 
 # --------------------------------------------------------- invalid requests
 echo "invalid requests"
+IP=$(new_ip)
 U=$(new_uid)
 post_raw "$IP" 'not json'
 check "no JSON -> 400" 400 "$CODE"
@@ -295,6 +322,7 @@ check "per-event errors -> bad" 10 "$(echo "$BODY" | jq '[.r[] | select(.err == 
 
 # ------------------------------------------------- layer content/encoding
 echo "layer encoding"
+IP=$(new_ip)
 # Random root far away from all other tests (Patagonia / Southern Ocean).
 RI=$((110 + RANDOM % 10)); RJ=$((100 + RANDOM % 300))
 GLA0=$(awk -v r="$RI" 'BEGIN { printf "%.5f", r * 0.4 - 90 }')
@@ -309,8 +337,8 @@ check "layer exact b" "$G1,1,0,12345,23456;$G2,2,0,100,39999;" "$LB"
 check "layer exact h (empty)" "" "$LH"
 check_has "layer Cache-Control" "cache-control: public, max-age=3600" "$(echo "$HEADERS" | tr 'A-Z' 'a-z')"
 check_has "layer Content-Type" "content-type: application/json" "$(echo "$HEADERS" | tr 'A-Z' 'a-z')"
-post "$U23" "$IP" "[$(ev_add g "$(pt "$GLA0" 12345)" "$(pt "$GLO0" 23456)"),{\"t\":\"r\",\"k\":\"d\",\"la\":$(pt "$GLA0" 5),\"lo\":$(pt "$GLO0" 7),\"s\":0}]"
-post "$U24" "$IP" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$(pt "$GLA0" 5),\"lo\":$(pt "$GLO0" 7),\"s\":0}]"
+post "$U23" "$(new_ip)" "[$(ev_add g "$(pt "$GLA0" 12345)" "$(pt "$GLO0" 23456)"),{\"t\":\"r\",\"k\":\"d\",\"la\":$(pt "$GLA0" 5),\"lo\":$(pt "$GLO0" 7),\"s\":0}]"
+post "$U24" "$(new_ip)" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$(pt "$GLA0" 5),\"lo\":$(pt "$GLO0" 7),\"s\":0}]"
 get_layer "${RI}_${RJ}"
 check "layer after confirm (cache refreshed)" "$G1,1,1,12345,23456;$G2,2,0,100,39999;" "$LB"
 check "layer exact h" "2,5,7;" "$LH"
@@ -323,6 +351,15 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' "$API/s/abc")
 check "malformed layer path -> 404" 404 "$CODE"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/")
 check "static pages still served" 200 "$CODE"
+
+# --------------------------------------------------------- request rate
+echo "request rate"
+IPR=$(new_ip); UR=$(new_uid); CODES=""
+for i in $(seq 1 25); do post "$UR" "$IPR" '[]'; CODES+="$CODE "; done
+check "first request -> 200" 200 "${CODES%% *}"
+check_has "25 requests in a minute from one IP -> 429" 429 "$CODES"
+post "$UR" "$(new_ip)" '[]'
+check "other IP not affected" 200 "$CODE"
 
 echo
 echo "passed: $PASS, failed: $FAIL"
