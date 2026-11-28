@@ -37,7 +37,7 @@ Ergebnis des Grilling-Interviews (November 2026). Begriffe siehe [GLOSSARY.md](.
 - Ablegen bestätigt mit kurzer Vibration und „Sackdepot gespeichert“.
 - Ohne brauchbares GPS (keine Position oder Genauigkeit > 30 m): „Warte auf GPS…“, längstens 30 s, dann beste verfügbare Position mit Hinweis; für solche Sackdepots gilt ein Auslöseradius von 40 m.
 - Offene Sackdepots überdauern das Ende des Spaziergangs und lösen beim nächsten Spaziergang wieder aus.
-- *Offene Sackdepots* im Aktionsmenü: Liste mit Distanz und Alter, einzeln löschbar. Kein automatisches Löschen.
+- *Offene Sackdepots* im Aktionsmenü: Liste mit Distanz und Alter, einzeln löschbar; ab 2 Depots als letzter Punkt *Alle löschen* (mit Rückfrage). Nach dem Löschen bleibt die Liste offen, ist sie leer, geht es zurück ins Aktionsmenü (wie in Garmin-Listen üblich). Kein automatisches Löschen.
 - „Brauchbares GPS“ = Garmin-Qualität *usable* oder *good*; nach 30 s wird auch *poor* akzeptiert (→ ungenaues Sackdepot), eine bloß *zuletzt bekannte* Position nie (könnte von einem ganz anderen Ort stammen).
 - Aufgehobene, aber nicht als entsorgt markierte Säcke gelten beim Speichern des Spaziergangs als mitgenommen und werden gelöscht.
 

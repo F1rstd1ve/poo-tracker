@@ -40,6 +40,8 @@
     <string id="OpenBagsWarnMany">$1$ bags still open - finish anyway?</string>
     <string id="DeleteDepotConfirm">Delete bag depot?</string>
     <string id="DepotDeleted">Deleted</string>
+    <string id="DeleteAll">Delete all</string>
+    <string id="DeleteAllConfirm">Delete all $1$ bag depots?</string>
     <string id="AgeMin">$1$ min ago</string>
     <string id="AgeHours">$1$ h ago</string>
     <string id="AgeDays">$1$ days ago</string>

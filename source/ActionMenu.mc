@@ -11,8 +11,12 @@ import Toybox.WatchUi;
 // At the end: Touch an/aus (like the Garmin activity options).
 module ActionMenu {
 
+    // The open Aktionsmenü (the depot list is shown on top of it).
+    var current as WatchUi.Menu2? = null;
+
     function open() as Void {
         var menu = new WatchUi.Menu2({:title => Rez.Strings.MenuTitle});
+        current = menu;
 
         var alarmCount = ReturnAlarm.triggeredDepots().size();
         var pickedCount = DepotStore.countIn(DepotStore.STATE_PICKED);
@@ -44,6 +48,24 @@ module ActionMenu {
 
         WatchUi.pushView(menu, new ActionMenuDelegate(), WatchUi.SLIDE_UP);
     }
+
+    // Depots were deleted in the list: update or drop "Offene Sackdepots".
+    function refreshDepots() as Void {
+        var menu = current;
+        if (menu == null) {
+            return;
+        }
+        var idx = menu.findItemById(:openDepots);
+        if (idx < 0) {
+            return;
+        }
+        var n = DepotStore.countIn(DepotStore.STATE_OPEN);
+        if (n > 0) {
+            (menu.getItem(idx) as WatchUi.MenuItem).setSubLabel(Format.bags(n));
+        } else {
+            menu.deleteItem(idx);
+        }
+    }
 }
 
 class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -59,6 +81,12 @@ class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
             Settings.setTouch((item as WatchUi.ToggleMenuItem).isEnabled());
             return;
         }
+        if (id == :openDepots) {
+            // On top of the menu: back from the list returns here.
+            DepotListMenu.open();
+            return;
+        }
+        ActionMenu.current = null;
         WatchUi.popView(WatchUi.SLIDE_DOWN);
 
         if (id == :undoDrop) {
@@ -77,8 +105,6 @@ class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
             BinActions.startAdd(Bins.KIND_DOG);
         } else if (id == :removeBin) {
             BinActions.openRemoveMenu();
-        } else if (id == :openDepots) {
-            DepotListMenu.open();
         } else if (id == :browse) {
             if (Pages.goTo(Pages.MAP)) {
                 Pages.map().enterBrowse();

@@ -127,7 +127,7 @@ Einstellbar: Datenseiten 1–3 (anzeigen, Layout 1–4 Felder, Felder), Mülleim
 - [ ] Zwei Säcke nah beieinander → ein Alarm „2 Säcke hier!“
 - [ ] Spaziergang mit offenem Sack speichern → Warnung „1 Sack noch offen – trotzdem beenden?“
 - [ ] Nächster Start: Startbildschirm zeigt „1 offenes Sackdepot · xxx m“; Alarm funktioniert wieder
-- [ ] MENU halten → *Offene Sackdepots* → Depot wählen → löschen
+- [ ] MENU halten → *Offene Sackdepots* → Depot wählen → löschen → Liste bleibt offen; *Alle löschen* → zurück im Aktionsmenü
 
 ## Testliste Mülleimer (Schritt 5)
 

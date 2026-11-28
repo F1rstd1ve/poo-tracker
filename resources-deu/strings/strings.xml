@@ -40,6 +40,8 @@
     <string id="OpenBagsWarnMany">$1$ Säcke noch offen - trotzdem beenden?</string>
     <string id="DeleteDepotConfirm">Sackdepot löschen?</string>
     <string id="DepotDeleted">Gelöscht</string>
+    <string id="DeleteAll">Alle löschen</string>
+    <string id="DeleteAllConfirm">Alle $1$ Sackdepots löschen?</string>
     <string id="AgeMin">vor $1$ min</string>
     <string id="AgeHours">vor $1$ Std.</string>
     <string id="AgeDays">vor $1$ Tagen</string>
