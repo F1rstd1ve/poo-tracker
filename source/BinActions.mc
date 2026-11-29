@@ -33,7 +33,8 @@ module BinActions {
         // bin are two bins).
         var existing = Bins.sameKindWithin(p[0], p[1], pendingKind, Bins.SAME_BIN_M);
         if (existing != null && !existing.confirmed && !imprecise && Consent.given()
-                && existing.origin != Bins.ORIGIN_OSM) {
+                && existing.origin != Bins.ORIGIN_OSM
+                && !(existing.origin == Bins.ORIGIN_OWN && Bins.ownSid[existing.src] < 0)) {
             // Back at an unconfirmed bin: confirm it instead of a duplicate
             // (ADR 0006). An own one only 20 h after adding it.
             if (existing.origin == Bins.ORIGIN_OWN && !Bins.ownConfirmable(existing.src)) {
@@ -62,8 +63,17 @@ module BinActions {
     function save(loc as Position.Location) as Void {
         var ref = Bins.addOwn(loc, pendingKind);
         var p = Bins.degrees(loc);
-        ShareQueue.addBin(ref, pendingKind, p[0], p[1], pendingImprecise);
         Feedback.vibe();
+        if (PrivacyZone.contains(p[0], p[1])) {
+            // Privatzone: this bin stays on the watch, now and later.
+            Bins.setPrivate(ref);
+            if (Consent.given()) {
+                Feedback.toast(Rez.Strings.BinSavedPrivate);
+                return;
+            }
+        } else {
+            ShareQueue.addBin(ref, pendingKind, p[0], p[1], pendingImprecise);
+        }
         Feedback.toast(pendingKind == Bins.KIND_DOG ? Rez.Strings.DogBinSaved : Rez.Strings.BinSaved);
     }
 
@@ -141,10 +151,10 @@ class ConfirmBinDelegate extends WatchUi.Menu2InputDelegate {
             return;
         }
         if (bin.origin == Bins.ORIGIN_SHARED) {
-            ShareQueue.confirm(Bins.shSid[bin.src]);
+            ShareQueue.confirm(bin, Bins.shSid[bin.src]);
             Bins.confirmShared(bin.src);
         } else {
-            ShareQueue.confirm(Bins.ownSid[bin.src]);
+            ShareQueue.confirm(bin, Bins.ownSid[bin.src]);
         }
         Feedback.vibe();
         Feedback.toast(Rez.Strings.BinConfirmed);

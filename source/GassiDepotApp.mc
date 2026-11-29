@@ -18,6 +18,8 @@ class GassiDepotApp extends Application.AppBase {
         TileLoader.load();
         SharedLoader.load();
         ShareQueue.load();
+        // Old consecutive Server-Kennungen are replaced by the new random ones.
+        ShareQueue.dropOldNumbers();
         // Own bins from before Etappe B (or added without consent) are shared once.
         ShareQueue.enqueueUnshared();
         Pages.setup();

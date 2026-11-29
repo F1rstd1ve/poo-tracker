@@ -539,9 +539,45 @@ module Bins {
         refresh();
     }
 
+    // An own bin inside the Privatzone: never shared (PrivacyZone).
+    function setPrivate(ref as Number) as Void {
+        var i = ownRef.indexOf(ref);
+        if (i >= 0) {
+            ownSid[i] = PrivacyZone.PRIVATE_SID;
+            persistOwn();
+        }
+    }
+
+    // Forgets Server-Kennungen below `limit` (the old consecutive numbers,
+    // see ShareQueue.dropOldNumbers). Returns the indices of the own bins
+    // that lost theirs and must be sent again.
+    function forgetOldNumbers(limit as Number) as Array<Number> {
+        var again = [] as Array<Number>;
+        for (var i = 0; i < ownSid.size(); i++) {
+            if (ownSid[i] > 0 && ownSid[i] < limit) {
+                ownSid[i] = 0;
+                again.add(i);
+            }
+        }
+        if (again.size() > 0) {
+            persistOwn();
+        }
+        var gone = [] as Array<Number>;
+        for (var i = 0; i < shGone.size(); i++) {
+            if (shGone[i] >= limit) {
+                gone.add(shGone[i]);
+            }
+        }
+        if (gone.size() != shGone.size()) {
+            shGone = gone;
+            persistShared();
+        }
+        return again;
+    }
+
     // Can this user confirm the own bin `i` now (shared, and added >= 20 h ago)?
     function ownConfirmable(i as Number) as Boolean {
-        return ownSid[i] != 0 && ownConf[i] == 0 && Time.now().value() - ownTime[i] >= SELF_CONFIRM_S;
+        return ownSid[i] > 0 && ownConf[i] == 0 && Time.now().value() - ownTime[i] >= SELF_CONFIRM_S;
     }
 
     // The server confirmed bin `sid` (own or geteilt).
@@ -596,9 +632,11 @@ module Bins {
         for (var i = 0; i < lat.size() && la.size() < MAX_SHARED; i++) {
             var own = ownSid.indexOf(sid[i]);
             if (own >= 0) {
-                // Our own bin: only take over "bestätigt".
-                if (ownConf[own] != conf[i]) {
-                    ownConf[own] = conf[i];
+                // Our own bin: only take over "bestätigt". The layer shows
+                // a confirmation days later than the server told this watch,
+                // so it never takes "bestätigt" away again.
+                if (conf[i] == 1 && ownConf[own] == 0) {
+                    ownConf[own] = 1;
                     ownChanged = true;
                 }
                 continue;
@@ -646,7 +684,7 @@ module Bins {
     function sharedOwnCount() as Number {
         var n = 0;
         for (var i = 0; i < ownSid.size(); i++) {
-            if (ownSid[i] != 0) {
+            if (ownSid[i] > 0) {
                 n++;
             }
         }

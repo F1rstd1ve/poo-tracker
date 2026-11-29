@@ -41,6 +41,10 @@ Die einmalige Zustimmung, Mülleimer online zu laden und eigene Mülleimer mit a
 Eine zufällige, anonyme Nummer der Uhr, mit der der Gassi-Server Beiträge desselben Nutzers erkennt (Bestätigen, Meldungen, Tagesgrenzen). Entsteht bei der Zustimmung zum Teilen und wird beim Ausschalten vergessen.
 _Vermeiden_: Benutzer-ID, Konto, Geräte-ID
 
+**Privatzone**:
+Der Umkreis von 200 m um den Startpunkt eines Spaziergangs. Dort teilt die Uhr nichts mit dem Gassi-Server; dort angelegte Mülleimer bleiben nur auf der eigenen Uhr. Schützt die Wohngegend.
+_Vermeiden_: Sperrzone, Heimzone
+
 **Beitrag**:
 Was die Uhr an den Gassi-Server schickt: ein angelegter Mülleimer, eine Meldung, eine Bestätigung durch Entsorgen oder das Löschen eines eigenen unbestätigten Mülleimers. Beiträge warten auf der Uhr, bis das Handy verbunden ist.
 _Vermeiden_: Upload, Sync

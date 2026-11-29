@@ -63,10 +63,10 @@ module Disposal {
         }
         var bin = near[0];
         if (bin.origin == Bins.ORIGIN_SHARED && !bin.confirmed) {
-            ShareQueue.confirm(Bins.shSid[bin.src]);
+            ShareQueue.confirm(bin, Bins.shSid[bin.src]);
             Bins.confirmShared(bin.src);
         } else if (bin.origin == Bins.ORIGIN_OWN && Bins.ownConfirmable(bin.src)) {
-            ShareQueue.confirm(Bins.ownSid[bin.src]);
+            ShareQueue.confirm(bin, Bins.ownSid[bin.src]);
         }
     }
 

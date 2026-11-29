@@ -27,4 +27,5 @@
     <property id="gps" type="number">0</property>
     <property id="home" type="boolean">false</property>
     <property id="homeR" type="number">50</property>
+    <property id="priv" type="boolean">true</property>
 </properties>

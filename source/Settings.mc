@@ -23,6 +23,8 @@ module Settings {
     // Startpunkt-Hinweis: off by default; radius around the Startpunkt.
     var homeAlert as Boolean = false;
     var homeRadius as Float = 50.0;
+    // Privatzone: nothing is shared within 200 m of the Startpunkt (PrivacyZone).
+    var privacyZone as Boolean = true;
 
     function load() as Void {
         for (var p = 0; p < 3; p++) {
@@ -46,6 +48,7 @@ module Settings {
         gpsMode = clamp(num("gps", gpsMode), 0, 2);
         homeAlert = bool("home", homeAlert);
         homeRadius = clamp(num("homeR", 50), 20, 200).toFloat();
+        privacyZone = bool("priv", privacyZone);
     }
 
     // Turns the touchscreen on/off while the app is in the foreground

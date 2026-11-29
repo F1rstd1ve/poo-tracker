@@ -73,6 +73,7 @@
     <string id="DisposeNoPublicSub">z. B. daheim, nicht gespeichert</string>
     <string id="RemoveBin">Mülleimer entfernen</string>
     <string id="BinSaved">Mülleimer gespeichert</string>
+    <string id="BinSavedPrivate">Gespeichert, nicht geteilt (Privatzone)</string>
     <string id="BinExists">Schon ein Mülleimer hier</string>
     <string id="SaveAnyway">Trotzdem speichern</string>
     <string id="Cancel">Abbrechen</string>
@@ -156,6 +157,8 @@
     <string id="SetHomeR" scope="settings">Start-Hinweis bei (m)</string>
     <string id="SetHomeRPrompt" scope="settings">Entfernung zum Startpunkt, bei der der Hinweis kommt</string>
     <string id="SetOsm" scope="settings">Online-Mülleimer (laden und teilen)</string>
+    <string id="SetPriv" scope="settings">Privatzone (200 m um den Start)</string>
+    <string id="SetPrivPrompt" scope="settings">Im Umkreis von 200 m um den Start des Spaziergangs wird nichts geteilt</string>
     <string id="SetGps" scope="settings">GPS-Modus</string>
     <string id="Lbl0">ZEIT</string>
     <string id="Lbl1">DIST</string>

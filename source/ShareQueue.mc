@@ -118,19 +118,57 @@ module ShareQueue {
         return null;
     }
 
+    // Nothing is sent about bins inside the Privatzone (they still disappear
+    // or count as confirmed on this watch).
     function report(bin as Bin, sid as Number) as Void {
+        if (PrivacyZone.contains(bin.lat, bin.lon)) {
+            return;
+        }
         push(["r", bin.kind, bin.lat, bin.lon, 0, sid, 0]);
     }
 
-    function confirm(sid as Number) as Void {
+    function confirm(bin as Bin, sid as Number) as Void {
+        if (sid <= 0 || PrivacyZone.contains(bin.lat, bin.lon)) {
+            return;
+        }
         push(["f", 0, 0.0, 0.0, 0, sid, 0]);
+    }
+
+    // The Gassi-Server gave every bin a new random number (29.11.2026,
+    // docs/spec-server.md "Privatsphäre"); the old consecutive ones are below
+    // OLD_SID_BELOW and mean nothing any more. Own bins that still carry one
+    // are sent again and get their new number with the answer - marked
+    // imprecise, so this never confirms a bin (nobody was there again).
+    // Beiträge and locally hidden bins that refer to an old number are dropped.
+    const OLD_SID_BELOW = 1000000;
+
+    function dropOldNumbers() as Void {
+        var keep = [] as Array<Array>;
+        for (var i = 0; i < items.size(); i++) {
+            var sid = items[i][F_SID] as Number;
+            if (sid <= 0 || sid >= OLD_SID_BELOW) {
+                keep.add(items[i]);
+            }
+        }
+        if (keep.size() != items.size()) {
+            items = keep;
+            persist();
+        }
+        var again = Bins.forgetOldNumbers(OLD_SID_BELOW);
+        for (var i = 0; i < again.size(); i++) {
+            var j = again[i];
+            if (queuedAdd(Bins.ownRef[j]) == null) {
+                addBin(Bins.ownRef[j], Bins.ownKind[j], Bins.ownLat[j], Bins.ownLon[j], true);
+            }
+        }
     }
 
     // An own bin was deleted on the watch (call before Bins.remove).
     function ownRemoved(bin as Bin) as Void {
         var i = bin.src;
         var sid = Bins.ownSid[i];
-        if (sid == 0) {
+        if (sid <= 0) {
+            // Not shared (yet), or private (Privatzone).
             var queued = queuedAdd(Bins.ownRef[i]);
             if (queued != null && sending.indexOf(queued) < 0) {
                 items.remove(queued);

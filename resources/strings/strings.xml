@@ -73,6 +73,7 @@
     <string id="DisposeNoPublicSub">e.g. at home, not saved</string>
     <string id="RemoveBin">Remove bin</string>
     <string id="BinSaved">Bin saved</string>
+    <string id="BinSavedPrivate">Saved, not shared (private zone)</string>
     <string id="BinExists">Already a bin here</string>
     <string id="SaveAnyway">Save anyway</string>
     <string id="Cancel">Cancel</string>
@@ -156,6 +157,8 @@
     <string id="SetHomeR" scope="settings">Start reminder at (m)</string>
     <string id="SetHomeRPrompt" scope="settings">Distance to the start point at which the reminder comes</string>
     <string id="SetOsm" scope="settings">Online bins (load and share)</string>
+    <string id="SetPriv" scope="settings">Private zone (200 m around the start)</string>
+    <string id="SetPrivPrompt" scope="settings">Nothing is shared within 200 m of where the walk starts</string>
     <string id="SetGps" scope="settings">GPS mode</string>
     <string id="Lbl0">TIMER</string>
     <string id="Lbl1">DIST</string>
