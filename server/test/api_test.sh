@@ -6,7 +6,15 @@
 # Meant for a local dev server with a fresh or reused local D1:
 #   cd server
 #   npx wrangler d1 migrations apply poo-tracker --local
-#   npx wrangler dev --local --var TEST_IP_HEADER:X-Test-IP
+#   npx wrangler dev --local --var TEST_IP_HEADER:X-Test-IP --var UID_MIN_AGE_S:0 \
+#     --var MAX_ROOT_ADDS:100000 --var MAX_ROOT_HIDES:100000 \
+#     --var PUBLISH_MIN_S:0 --var PUBLISH_SPAN_S:0
+#
+# UID_MIN_AGE_S:0 lets the fresh Kennungen of this test count at once, the
+# two MAX_ROOT_* switch the per-root limits off (repeated runs share roots)
+# and the two PUBLISH_* make everything public at once instead of after 1 to
+# 3 days. Those rules are tested by hardening_test.sh against a server
+# without the overrides.
 #
 # TEST_IP_HEADER lets every test group use its own client IP for the per-IP
 # limits. Without it (e.g. against production) all requests share one IP and
@@ -75,6 +83,8 @@ off() {
 root_of() { awk -v la="$1" -v lo="$2" 'BEGIN {
   ri = int((la + 90) / 0.4); rj = int((lo + 180) / 0.4); printf "%d_%d", ri, rj }'; }
 ev_add() { printf '{"t":"a","k":"%s","la":%s,"lo":%s,"i":%s}' "$1" "$2" "$3" "${4:-0}"; }
+# The entries of a layer string in a fixed order (bin numbers are random).
+sorted() { echo "$1" | tr ';' '\n' | grep . | sort | tr '\n' ';'; }
 # entry "id,k,f,..." of shared bin <id> in the current layer (or empty)
 entry() { echo "$LB" | tr ';' '\n' | grep "^$1," || true; }
 
@@ -113,10 +123,25 @@ check "precise by other uid 4 m away, other IP -> confirms" "{\"s\":$S1,\"f\":1}
 
 post "$U1" "$IP" "[$(ev_add g "$P1LA" "$P1LO")]"
 check "owner adds again -> confirmed existing" "{\"s\":$S1,\"f\":1}" "$(res 0)"
+check "bin numbers are random, above the old consecutive ones" 1 "$([ "$S1" -ge 1000000 ] && [ "$S1" -le 16777215 ] && echo 1)"
+post "$(new_uid)" "$(new_ip)" "[$(ev_add g "$P1LA" "$P1LO" 1)]"
+check "imprecise at a confirmed bin -> existing, no duplicate" "{\"s\":$S1,\"f\":1}" "$(res 0)"
 
 get_layer "$(root_of "$P1LA" "$P1LO")"
 check "layer: confirmed bin" "1" "$(entry "$S1" | cut -d, -f3)"
 check "layer: imprecise bin unconfirmed" "0" "$(entry "$S2" | cut -d, -f3)"
+
+# One internet connection has a whole IPv6 /64: every address in it is the
+# same "IP" for the rules and limits.
+read -r V6LA V6LO <<<"$(spot 9)"
+N6=$(printf '%x' $RANDOM)
+UV1=$(new_uid); UV2=$(new_uid)
+post "$UV1" "2001:db8:$N6:1::10" "[$(ev_add g "$V6LA" "$V6LO")]"
+V6=$(sid 0)
+post "$UV2" "2001:db8:$N6:1:aaaa:bbbb:cccc:99" "[$(ev_add g "$V6LA" "$V6LO")]"
+check "other uid from the adder's IPv6 /64 -> not confirmed" "{\"s\":$V6,\"f\":0}" "$(res 0)"
+post "$UV2" "2001:db8:$N6:2::10" "[$(ev_add g "$V6LA" "$V6LO")]"
+check "other uid from another IPv6 /64 -> confirms" "{\"s\":$V6,\"f\":1}" "$(res 0)"
 
 # ------------------------------------------------- kind and distance rules
 echo "different kind / distance"
@@ -188,9 +213,9 @@ check_has "OSM bin hidden after 2 uids from 2 IPs" "$OH" "$LH"
 post "$U9" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$OLA,\"lo\":$OLO,\"s\":0}]"
 get_layer "$RROOT"
 check_hasnt "OSM report of the other kind is separate" "${OH/#2,/1,}" "$LH"
-read -r la lo <<<"$(off "$RLA" "$RLO" 55000 0)"
+read -r la lo <<<"$(off "$RLA" "$RLO" 70000 0)"
 post "$U10" "$IP" "[{\"t\":\"r\",\"k\":\"g\",\"la\":$la,\"lo\":$lo,\"s\":0}]"
-check "report 55 km from first position -> far" '{"err":"far"}' "$(res 0)"
+check "report 70 km from first position -> far" '{"err":"far"}' "$(res 0)"
 
 # ----------------------------------------------------- delete and confirm
 echo "delete own (x) / confirm by disposal (f)"
@@ -227,12 +252,12 @@ post "$U12" "$IP" "[{\"t\":\"x\",\"s\":$YB}]"
 check "x on own confirmed -> bad" '{"err":"bad"}' "$(res 0)"
 get_layer "$XROOT"
 check_ne "confirmed bin kept" "" "$(entry "$YB")"
-post "$U14" "$IP" '[{"t":"f","s":999999999}]'
+post "$U14" "$IP" '[{"t":"f","s":99999999}]'
 check "f on unknown bin -> bad" '{"err":"bad"}' "$(res 0)"
 U14b=$(new_uid)
-read -r la lo <<<"$(off "$XLA" "$XLO" 55000 0)"
+read -r la lo <<<"$(off "$XLA" "$XLO" 70000 0)"
 post "$U14b" "$(new_ip)" "[$(ev_add g "$la" "$lo"),{\"t\":\"f\",\"s\":$YB}]"
-check "f 55 km from first position -> far" '{"err":"far"}' "$(res 1)"
+check "f 70 km from first position -> far" '{"err":"far"}' "$(res 1)"
 
 # ------------------------------------------------------------------ limits
 echo "limits"
@@ -254,7 +279,7 @@ done
 read -r la lo <<<"$(off "$LLA" "$LLO" 0 700)"
 post "$U15" "$IP15" "[$(ev_add g "$la" "$lo")]"
 check "31st add by uid -> limit" '{"err":"limit"}' "$(res 0)"
-post "$U15" "$IP15" '[{"t":"x","s":999999999}]'
+post "$U15" "$IP15" '[{"t":"x","s":99999999}]'
 check "other events have their own counter" '{"ok":1}' "$(res 0)"
 
 read -r LLA LLO <<<"$(spot 6)"
@@ -271,7 +296,7 @@ post "$U19" "$(new_ip)" "[$(ev_add g "$la" "$lo")]"
 check "same uid from another IP -> accepted" 0 "$(echo "$BODY" | jq -r '.r[0].f')"
 
 U20=$(new_uid); IP20=$(new_ip)
-X10='[{"t":"x","s":999999991},{"t":"x","s":999999992},{"t":"x","s":999999993},{"t":"x","s":999999994},{"t":"x","s":999999995},{"t":"x","s":999999996},{"t":"x","s":999999997},{"t":"x","s":999999998},{"t":"x","s":999999999},{"t":"x","s":999999990}]'
+X10='[{"t":"x","s":99999991},{"t":"x","s":99999992},{"t":"x","s":99999993},{"t":"x","s":99999994},{"t":"x","s":99999995},{"t":"x","s":99999996},{"t":"x","s":99999997},{"t":"x","s":99999998},{"t":"x","s":99999999},{"t":"x","s":99999990}]'
 for k in 1 2 3; do post "$U20" "$IP20" "$X10"; done
 check "30 other events accepted" 10 "$(echo "$BODY" | jq '[.r[] | select(.ok == 1)] | length')"
 post "$U20" "$IP20" '[{"t":"r","k":"g","la":47.5,"lo":13.5,"s":0}]'
@@ -286,16 +311,23 @@ IP=$(new_ip)
 read -r FLA FLO <<<"$(spot 8)"
 U21=$(new_uid)
 post "$U21" "$IP" "[$(ev_add g "$FLA" "$FLO")]"
+# The first position of the day is only kept on a 0.1 degree grid: up to
+# 50 km always passes, from about 66 km on never.
 read -r la45 lo45 <<<"$(off "$FLA" "$FLO" 45000 0)"
-read -r la55 lo55 <<<"$(off "$FLA" "$FLO" 55000 0)"
+read -r la55 lo55 <<<"$(off "$FLA" "$FLO" 70000 0)"
 post "$U21" "$IP" "[$(ev_add g "$la45" "$lo45")]"
 check "add 45 km from first add -> accepted" 0 "$(echo "$BODY" | jq -r '.r[0].f')"
 post "$U21" "$IP" "[$(ev_add g "$la55" "$lo55"),$(ev_add d "$FLA" "$FLO")]"
-check "add 55 km from first add -> far" '{"err":"far"}' "$(res 0)"
+check "add 70 km from first add -> far" '{"err":"far"}' "$(res 0)"
 check "next event in the batch still processed" 0 "$(echo "$BODY" | jq -r '.r[1].f')"
 U21b=$(new_uid)
 post "$U21b" "$IP" "[$(ev_add g "$FLA" "$FLO"),$(ev_add g "$la55" "$lo55")]"
 check "50 km rule inside one batch -> far" '{"err":"far"}' "$(res 1)"
+# Attack: a new Kennung from the same IP must not get a new area.
+post "$(new_uid)" "$IP" "[$(ev_add g "$la55" "$lo55")]"
+check "new uid from the same IP 70 km away -> far" '{"err":"far"}' "$(res 0)"
+post "$(new_uid)" "$(new_ip)" "[$(ev_add g "$la55" "$lo55")]"
+check "new uid from another IP 70 km away -> accepted" 0 "$(echo "$BODY" | jq -r '.r[0].f')"
 
 # --------------------------------------------------------- invalid requests
 echo "invalid requests"
@@ -333,14 +365,14 @@ post "$U22" "$IP" "[$(ev_add g "$(pt "$GLA0" 12345)" "$(pt "$GLO0" 23456)"),$(ev
 G1=$(sid 0); G2=$(sid 1)
 get_layer "${RI}_${RJ}"
 check "layer -> 200" 200 "$CODE"
-check "layer exact b" "$G1,1,0,12345,23456;$G2,2,0,100,39999;" "$LB"
+check "layer exact b" "$(sorted "$G1,1,0,12345,23456;$G2,2,0,100,39999;")" "$(sorted "$LB")"
 check "layer exact h (empty)" "" "$LH"
 check_has "layer Cache-Control" "cache-control: public, max-age=3600" "$(echo "$HEADERS" | tr 'A-Z' 'a-z')"
 check_has "layer Content-Type" "content-type: application/json" "$(echo "$HEADERS" | tr 'A-Z' 'a-z')"
 post "$U23" "$(new_ip)" "[$(ev_add g "$(pt "$GLA0" 12345)" "$(pt "$GLO0" 23456)"),{\"t\":\"r\",\"k\":\"d\",\"la\":$(pt "$GLA0" 5),\"lo\":$(pt "$GLO0" 7),\"s\":0}]"
 post "$U24" "$(new_ip)" "[{\"t\":\"r\",\"k\":\"d\",\"la\":$(pt "$GLA0" 5),\"lo\":$(pt "$GLO0" 7),\"s\":0}]"
 get_layer "${RI}_${RJ}"
-check "layer after confirm (cache refreshed)" "$G1,1,1,12345,23456;$G2,2,0,100,39999;" "$LB"
+check "layer after confirm (cache refreshed)" "$(sorted "$G1,1,1,12345,23456;$G2,2,0,100,39999;")" "$(sorted "$LB")"
 check "layer exact h" "2,5,7;" "$LH"
 check "layer body is exactly {b,h}" '["b","h"]' "$(echo "$BODY" | jq -c 'keys')"
 get_layer "0_0"

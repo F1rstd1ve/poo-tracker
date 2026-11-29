@@ -4,6 +4,13 @@
 # The token needs Workers Scripts: Edit and D1: Edit for the shared bins
 # (Etappe B). Without D1 access the tiles are still built and deployed, just
 # without merging the shared bins (a warning is shown in the run).
+#
+# Supply chain: the token can change the Worker and read the database, so
+# nothing that sees it may change unnoticed. Actions are pinned to a commit,
+# only GitHub's own actions are used, and Wrangler comes from
+# server/package-lock.json (npm ci checks every package against its hash).
+# To update Wrangler: change the version in server/package.json, run
+# `npm install --package-lock-only --ignore-scripts` in server/, commit both.
 name: Mülleimer-Kacheln
 
 on:
@@ -26,14 +33,18 @@ jobs:
       # Deploy only once the Cloudflare secrets are set up.
       HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       WRANGLER_SEND_METRICS: "false"
-      # Same version as the deploy step below.
-      WRANGLER: npx --yes wrangler@4.160.0
+      # The Wrangler installed by "npm ci" from server/package-lock.json.
+      WRANGLER: npx --no-install wrangler
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: "24"   # Wrangler 4.160 needs Node >= 22.12
+
+      - name: Install Wrangler (package-lock.json)
+        working-directory: server
+        run: npm ci
 
       - name: Install osmium
         run: sudo apt-get update && sudo apt-get install -y osmium-tool
@@ -58,7 +69,7 @@ jobs:
 
       - name: Warn about failed D1 migrations
         if: steps.migrate.outcome == 'failure'
-        run: echo "::warning title=D1 migrations failed::Applying server/migrations to D1 poo-tracker failed (does the API token have D1 Edit?). The shared-bins API will not work until this is fixed."
+        run: echo "::error title=D1 migrations failed::Applying server/migrations to D1 poo-tracker failed (does the API token have D1 Edit?). Nothing is deployed in this run - the Worker needs the new schema, so the previous Worker keeps running."
 
       - name: Export shared bins (D1)
         id: shared
@@ -69,7 +80,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if $WRANGLER d1 execute poo-tracker --remote --json \
-               --command "SELECT id,lat,lon,kind,confirmed FROM bins WHERE hidden_at IS NULL" > /tmp/shared.json 2> /tmp/shared.err \
+               --command "SELECT id,lat,lon,kind,(confirmed = 1 AND confirmed_at <= unixepoch()) AS confirmed FROM bins WHERE visible_at <= unixepoch() AND (hidden_at IS NULL OR hidden_at > unixepoch())" > /tmp/shared.json 2> /tmp/shared.err \
              && python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); sys.exit(0 if isinstance(d, list) and all(isinstance(x, dict) and x.get("success") for x in d) else 1)' /tmp/shared.json
           then
             echo "ok=1" >> "$GITHUB_OUTPUT"
@@ -92,16 +103,15 @@ jobs:
           python3 pipeline/build_tiles.py /tmp/osm/germany.osm.pbf /tmp/osm/austria.osm.pbf /tmp/osm/switzerland.osm.pbf \
             --out server/public "${shared[@]}"
 
+      # Never deploy a Worker whose migrations did not apply: it would fail on
+      # every request. The previous Worker keeps serving with the old schema.
       - name: Deploy to Cloudflare
-        if: env.HAS_CLOUDFLARE == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # The action's default Wrangler is too old for an assets-only Worker.
-          wranglerVersion: "4.160.0"
-          workingDirectory: server
-          command: deploy
+        if: env.HAS_CLOUDFLARE == 'true' && steps.migrate.outcome == 'success'
+        working-directory: server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: $WRANGLER deploy
 
       - name: Delete unconfirmed shared bins that duplicate OSM bins
         if: env.HAS_CLOUDFLARE == 'true' && steps.shared.outputs.ok == '1'

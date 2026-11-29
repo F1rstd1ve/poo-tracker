@@ -27,8 +27,12 @@
     { "name": "RL_POST", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
     { "name": "RL_GET", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
   ],
-  // Worker logs in the dashboard (Workers > poo-tracker > Logs) and wrangler tail.
-  "observability": { "enabled": true },
+  // Worker logs in the dashboard (Workers > poo-tracker > Logs) and wrangler tail:
+  // only the lines the Worker writes itself (console.log / console.warn, e.g.
+  // "ALARM ..."), which contain neither positions nor Kennungen. The automatic
+  // log of every request (URL of the requested area and request metadata) is
+  // switched off (docs/spec-server.md, "Privatsphäre").
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "triggers": {
     // Daily cleanup (unconfirmed bins, reports, counters).
     "crons": ["41 2 * * *"]

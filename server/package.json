@@ -1,0 +1,8 @@
+{
+  "name": "poo-tracker-server",
+  "private": true,
+  "description": "Gassi-Server (Cloudflare Worker). Wrangler is pinned here and in package-lock.json; the GitHub Action installs it with npm ci.",
+  "devDependencies": {
+    "wrangler": "4.160.0"
+  }
+}

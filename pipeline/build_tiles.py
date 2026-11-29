@@ -24,7 +24,8 @@ Roots without any bin get no files: the watch then falls back to Overpass.
 
 Shared bins (Etappe B, optional): --shared takes the JSON output of
     wrangler d1 execute poo-tracker --remote --json \
-        --command "SELECT id,lat,lon,kind,confirmed FROM bins"
+        --command "SELECT id,lat,lon,kind,confirmed FROM bins ..."
+(the public view of the bins, see .github/workflows/tiles.yml)
 ("same bin" = same kind and at most SAME_BIN_M metres apart; kind 1 = general
 bin, 2 = dog bin):
   - an OSM bin near a CONFIRMED shared bin is left out of the tiles;
