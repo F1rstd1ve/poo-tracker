@@ -247,6 +247,8 @@
     <setting propertyKey="@Properties.armR" title="@Strings.SetArmR" prompt="@Strings.SetArmRPrompt"><settingConfig type="numeric" min="30" max="300"/></setting>
     <setting propertyKey="@Properties.trigR" title="@Strings.SetTrigR" prompt="@Strings.SetTrigRPrompt"><settingConfig type="numeric" min="10" max="100"/></setting>
     <setting propertyKey="@Properties.tone" title="@Strings.SetTone"><settingConfig type="boolean"/></setting>
+    <setting propertyKey="@Properties.home" title="@Strings.SetHome"><settingConfig type="boolean"/></setting>
+    <setting propertyKey="@Properties.homeR" title="@Strings.SetHomeR" prompt="@Strings.SetHomeRPrompt"><settingConfig type="numeric" min="20" max="200"/></setting>
     <setting propertyKey="@Properties.osm" title="@Strings.SetOsm"><settingConfig type="boolean"/></setting>
     <setting propertyKey="@Properties.touch" title="@Strings.SetTouch"><settingConfig type="boolean"/></setting>
     <setting propertyKey="@Properties.gps" title="@Strings.SetGps">

@@ -61,6 +61,10 @@
     <string id="TouchItem">Touch</string>
     <string id="TouchOn">An</string>
     <string id="TouchOff">Aus – nur Tasten</string>
+    <string id="HomeAlertItem">Zurück am Start</string>
+    <string id="HomeAlertOn">An – erinnert ans Beenden</string>
+    <string id="HomeAlertOff">Aus</string>
+    <string id="HomeAlertQuestion">Zurück am Start. Aufzeichnung beenden?</string>
     <string id="DisposeHereTitle">Kein Mülleimer bekannt – entsorgt:</string>
     <string id="DisposeBinHere">Mülleimer hier</string>
     <string id="DisposeDogBinHere">Hundekot-Behälter hier</string>
@@ -148,6 +152,9 @@
     <string id="SetTrigRPrompt" scope="settings">Entfernung zum Sack, bei der der Alarm auslöst</string>
     <string id="SetTone" scope="settings">Alarmton</string>
     <string id="SetTouch" scope="settings">Touchscreen in der App</string>
+    <string id="SetHome" scope="settings">Hinweis zurück am Start</string>
+    <string id="SetHomeR" scope="settings">Start-Hinweis bei (m)</string>
+    <string id="SetHomeRPrompt" scope="settings">Entfernung zum Startpunkt, bei der der Hinweis kommt</string>
     <string id="SetOsm" scope="settings">Online-Mülleimer (laden und teilen)</string>
     <string id="SetGps" scope="settings">GPS-Modus</string>
     <string id="Lbl0">ZEIT</string>

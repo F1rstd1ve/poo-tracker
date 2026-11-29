@@ -129,6 +129,16 @@ Einstellbar: Datenseiten 1–3 (anzeigen, Layout 1–4 Felder, Felder), Mülleim
 - [ ] Nächster Start: Startbildschirm zeigt „1 offenes Sackdepot · xxx m“; Alarm funktioniert wieder
 - [ ] MENU halten → *Offene Sackdepots* → Depot wählen → löschen → Liste bleibt offen; *Alle löschen* → zurück im Aktionsmenü
 
+## Testliste Startpunkt-Hinweis
+
+- [ ] Startbildschirm → MENU halten → *Zurück am Start* einschalten (bleibt nach App-Neustart an)
+- [ ] Losgehen, ≥ 200 m weg, zurück: bei ≤ 50 m Vibration + Gong + „Zurück am Start. Aufzeichnung beenden?“
+- [ ] *Ja* → Stopp-Bildschirm (Weiter / Speichern / Verwerfen), Zeit angehalten
+- [ ] *Nein* oder BACK → Frage weg, kein weiteres Vibrieren; nach erneut 200 m weg und zurück kommt sie wieder
+- [ ] Ohne Antwort: Wiederholung nach 60 s, höchstens 3×
+- [ ] In der Pause oder bei kurzer Runde unter 200 m: kein Hinweis
+- [ ] Ausgeschaltet (Aktionsmenü oder Handy-App): kein Hinweis
+
 ## Testliste Mülleimer (Schritt 5)
 
 - [ ] Handy mit Garmin Connect gekoppelt: nach dem Start erscheinen OSM-Mülleimer (grün) und Hundekot-Behälter (blau) auf der Karte; Mülleimer-Seite zeigt *nicht* dauerhaft „Mülleimer offline“

@@ -49,6 +49,14 @@ Ergebnis des Grilling-Interviews (November 2026). Begriffe siehe [GLOSSARY.md](.
 - Alarmbildschirm führt zuerst mit Pfeil und Distanz zum Sackdepot selbst; nach *Aufgehoben* automatisch zur Mülleimer-Führung.
 - Funktioniert nur, während ein Spaziergang in der App läuft.
 
+## Startpunkt-Hinweis
+
+- Optional, standardmäßig aus. Einschaltbar in der Handy-App, am Startbildschirm (MENU halten) und während des Spaziergangs im Aktionsmenü.
+- Startpunkt = erste Position mit brauchbarem GPS nach START (wird auch bei ausgeschaltetem Hinweis gemerkt, damit man ihn unterwegs einschalten kann).
+- Scharf, sobald man ≥ Radius + 150 m vom Startpunkt entfernt war (Standard 200 m); kommt bei ≤ Radius (Standard 50 m, einstellbar 20–200 m).
+- Gleiche Vibration und gleicher Gong wie der Rückweg-Alarm, Frage „Zurück am Start. Aufzeichnung beenden?“: *Ja* pausiert und öffnet den Stopp-Bildschirm (Speichern / Verwerfen / Weiter), *Nein*/BACK schließt die Frage. Ohne Antwort Wiederholung alle 60 s, höchstens 3 Mal.
+- Danach erst wieder, wenn man sich erneut ≥ 200 m entfernt hat (z. B. Runde am Haus vorbei). Nie in der Pause, nie über einem ausgelösten Rückweg-Alarm (der Sack geht vor).
+
 ## Entsorgen
 
 - *Entsorgt* per Aktionsmenü, oder automatisch, wenn man ≥ 3 s innerhalb von 15 m eines Mülleimers nahezu stillsteht; dann kurze Vibration „Entsorgt?“ und 30 s lang rückgängig machbar.
@@ -70,7 +78,7 @@ Ergebnis des Grilling-Interviews (November 2026). Begriffe siehe [GLOSSARY.md](.
 
 ## Einstellungen (Connect-IQ-Handy-App)
 
-Datenseiten 1–3 (Layout, Felder) · Mülleimer-Führung ein/aus · Kartenseite ein/aus · Scharf-Radius (50 m) · Auslöse-Radius (25 m) · Alarmton ein/aus · Online-Mülleimer ein/aus · Touch an/aus (Touchscreen in der App abgeschaltet, ADR 0007) · GPS-Modus. Einheiten folgen den Systemeinstellungen.
+Datenseiten 1–3 (Layout, Felder) · Mülleimer-Führung ein/aus · Kartenseite ein/aus · Scharf-Radius (50 m) · Auslöse-Radius (25 m) · Alarmton ein/aus · Online-Mülleimer ein/aus · Touch an/aus (Touchscreen in der App abgeschaltet, ADR 0007) · Startpunkt-Hinweis an/aus und Radius (50 m) · GPS-Modus. Einheiten folgen den Systemeinstellungen.
 
 ## Umsetzungsreihenfolge
 

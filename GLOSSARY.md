@@ -61,6 +61,10 @@ _Vermeiden_: Rundenmenü, Lap-Menü
 Die Warnung, die ausgelöst wird, wenn man sich einem offenen Sackdepot wieder nähert, nachdem man sich davon entfernt hatte.
 _Vermeiden_: Erinnerung, Geofence, Benachrichtigung
 
+**Startpunkt-Hinweis**:
+Die optionale Erinnerung, die Aufzeichnung zu beenden, wenn man nach dem Spaziergang wieder in die Nähe des Startpunkts kommt.
+_Vermeiden_: Heimkehr-Alarm, Auto-Stopp, Rückweg-Alarm (das ist der Alarm am Sackdepot)
+
 **Mülleimer-Führung**:
 Die Anzeige von Richtung und Luftlinien-Distanz zum nächstgelegenen Mülleimer, ergänzt um Hinweise auf weitere Mülleimer in der näheren Umgebung. Solange ein Sackdepot offen ist, zeigt sie zuerst zum nächsten Sackdepot (rot); der Mülleimer bleibt als Randpunkt sichtbar.
 _Vermeiden_: Navigation, Routing

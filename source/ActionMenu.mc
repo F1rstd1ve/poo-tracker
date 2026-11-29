@@ -8,7 +8,8 @@ import Toybox.WatchUi;
 //   Rückweg-Alarm ausgelöst             -> Aufgehoben
 //   Sack aufgehoben, nicht entsorgt     -> Entsorgt
 //   otherwise                           -> Sack ablegen
-// At the end: Touch an/aus (like the Garmin activity options).
+// At the end: Touch an/aus (like the Garmin activity options) and the
+// Startpunkt-Hinweis an/aus.
 module ActionMenu {
 
     // The open Aktionsmenü (the depot list is shown on top of it).
@@ -45,6 +46,7 @@ module ActionMenu {
         }
         // Like the Garmin activity options: touch on/off during the walk.
         menu.addItem(Settings.touchMenuItem());
+        menu.addItem(HomeAlert.menuItem());
 
         WatchUi.pushView(menu, new ActionMenuDelegate(), WatchUi.SLIDE_UP);
     }
@@ -79,6 +81,10 @@ class ActionMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :touch) {
             // Toggles in place, the menu stays open.
             Settings.setTouch((item as WatchUi.ToggleMenuItem).isEnabled());
+            return;
+        }
+        if (id == :homeAlert) {
+            Settings.setHomeAlert((item as WatchUi.ToggleMenuItem).isEnabled());
             return;
         }
         if (id == :openDepots) {

@@ -20,6 +20,9 @@ module Settings {
     // Touchscreen while the app runs (like the Garmin activity option "Touch").
     var touch as Boolean = true;
     var gpsMode as Number = 0;
+    // Startpunkt-Hinweis: off by default; radius around the Startpunkt.
+    var homeAlert as Boolean = false;
+    var homeRadius as Float = 50.0;
 
     function load() as Void {
         for (var p = 0; p < 3; p++) {
@@ -41,6 +44,8 @@ module Settings {
         osm = bool("osm", osm);
         touch = bool("touch", touch);
         gpsMode = clamp(num("gps", gpsMode), 0, 2);
+        homeAlert = bool("home", homeAlert);
+        homeRadius = clamp(num("homeR", 50), 20, 200).toFloat();
     }
 
     // Turns the touchscreen on/off while the app is in the foreground
@@ -73,6 +78,15 @@ module Settings {
         } catch (e) {
         }
         applyTouch();
+    }
+
+    // Changed on the watch (start menu or Aktionsmenü).
+    function setHomeAlert(on as Boolean) as Void {
+        homeAlert = on;
+        try {
+            Application.Properties.setValue("home", on);
+        } catch (e) {
+        }
     }
 
     // Spec: 40 m for imprecise depots, never less than the normal radius + 15 m.

@@ -25,4 +25,6 @@
     <property id="osm" type="boolean">true</property>
     <property id="touch" type="boolean">true</property>
     <property id="gps" type="number">0</property>
+    <property id="home" type="boolean">false</property>
+    <property id="homeR" type="number">50</property>
 </properties>

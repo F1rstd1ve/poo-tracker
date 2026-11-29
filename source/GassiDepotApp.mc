@@ -49,6 +49,7 @@ class GassiDepotApp extends Application.AppBase {
         if (WalkSession.hasStarted()) {
             ReturnAlarm.update(loc);
             Disposal.update(info, loc);
+            HomeAlert.update(info, loc);
         }
         WatchUi.requestUpdate();
     }

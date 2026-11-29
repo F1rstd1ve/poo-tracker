@@ -38,6 +38,7 @@ module WalkSession {
         s.start();
         session = s;
         updateFit();
+        HomeAlert.reset();
     }
 
     function onBagDropped() as Void {

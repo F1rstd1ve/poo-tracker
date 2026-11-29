@@ -63,7 +63,7 @@ class ConsentDelegate extends WatchUi.ConfirmationDelegate {
 }
 
 // Start screen menu (hold MENU): online switch, sharing status, touchscreen
-// on/off (like the Garmin app options) and privacy policy.
+// on/off (like the Garmin app options), Startpunkt-Hinweis and privacy policy.
 module StartMenu {
 
     function open() as Void {
@@ -81,6 +81,7 @@ module StartMenu {
                 :share, null));
         }
         menu.addItem(Settings.touchMenuItem());
+        menu.addItem(HomeAlert.menuItem());
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.Privacy, Rez.Strings.PrivacySub, :privacy, null));
         WatchUi.pushView(menu, new StartMenuDelegate(), WatchUi.SLIDE_UP);
     }
@@ -100,6 +101,8 @@ class StartMenuDelegate extends WatchUi.Menu2InputDelegate {
             Feedback.toast(on ? Rez.Strings.OnlineOn : Rez.Strings.OnlineOff);
         } else if (id == :touch) {
             Settings.setTouch((item as WatchUi.ToggleMenuItem).isEnabled());
+        } else if (id == :homeAlert) {
+            Settings.setHomeAlert((item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :privacy) {
             Consent.openPrivacy();
         }
