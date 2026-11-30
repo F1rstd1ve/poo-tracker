@@ -530,10 +530,54 @@ module Bins {
         }
         ownSid[i] = sid;
         ownConf[i] = confirmed ? 1 : 0;
-        persistOwn();
         var j = shSid.indexOf(sid);
         if (j >= 0) {
             removeShared(j);
+        }
+        changed(true, j >= 0);
+    }
+
+    // --- several changes in one go ------------------------------------------------
+    // The answer to a batch of Beiträge changes up to 10 bins. Storing the
+    // lists and rebuilding the nearby cache (a scan of all OSM bins) for each
+    // of them took too long: the watch stopped the app with "Watchdog Tripped
+    // Error - Code Executed Too Long" (30.11.2026, 10 own bins got their new
+    // Server-Kennung). Between beginBatch() and endBatch() changes are only
+    // noted; endBatch() stores and rebuilds once.
+    var batchOpen as Boolean = false;
+    var batchOwn as Boolean = false;
+    var batchShared as Boolean = false;
+
+    function beginBatch() as Void {
+        batchOpen = true;
+        batchOwn = false;
+        batchShared = false;
+    }
+
+    function endBatch() as Void {
+        batchOpen = false;
+        if (batchOwn) {
+            persistOwn();
+        }
+        if (batchShared) {
+            persistShared();
+        }
+        if (batchOwn || batchShared) {
+            refresh();
+        }
+    }
+
+    // Own and/or geteilte bins changed: store and show it (now, or at endBatch).
+    function changed(own as Boolean, shared as Boolean) as Void {
+        if (batchOpen) {
+            batchOwn = batchOwn || own;
+            batchShared = batchShared || shared;
+            return;
+        }
+        if (own) {
+            persistOwn();
+        }
+        if (shared) {
             persistShared();
         }
         refresh();
@@ -585,14 +629,12 @@ module Bins {
         var i = ownSid.indexOf(sid);
         if (i >= 0) {
             ownConf[i] = 1;
-            persistOwn();
         }
         var j = shSid.indexOf(sid);
         if (j >= 0) {
             shConf[j] = 1;
-            persistShared();
         }
-        refresh();
+        changed(i >= 0, j >= 0);
     }
 
     // "Entsorgt" at a geteilter Mülleimer of another user (Beitrag sent by Disposal).

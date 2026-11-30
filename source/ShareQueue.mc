@@ -248,6 +248,9 @@ module ShareQueue {
         }
         var results = data["r"] as Array;
         var done = [] as Array<Array>;
+        // One store + one rebuild for the whole answer, not one per Beitrag
+        // (Bins.beginBatch: the watchdog stopped the app otherwise).
+        Bins.beginBatch();
         for (var i = 0; i < sent.size(); i++) {
             var item = sent[i];
             var r = i < results.size() ? results[i] : null;
@@ -272,6 +275,7 @@ module ShareQueue {
                 Bins.setConfirmed(item[F_SID] as Number);
             }
         }
+        Bins.endBatch();
         removeAll(done);
         System.println("share: sent " + done.size().toString() + ", waiting " + items.size().toString());
     }
