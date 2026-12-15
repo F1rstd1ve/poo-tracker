@@ -52,8 +52,14 @@ jobs:
       - name: Download OSM extracts (Geofabrik)
         run: |
           mkdir -p /tmp/osm
+          # Germany alone is about 5 GB from a mirror. A connection that breaks
+          # or stalls must not fail the weekly run (14.12.2026: curl exit 56
+          # after 29 minutes): give up on a stalled transfer after 2 minutes,
+          # try again up to 5 times and continue where the download stopped.
           for c in germany austria switzerland; do
-            curl -sSfL -o /tmp/osm/$c.osm.pbf https://download.geofabrik.de/europe/$c-latest.osm.pbf
+            curl -sSfL --connect-timeout 30 --speed-limit 50000 --speed-time 120 \
+              --retry 5 --retry-all-errors --retry-delay 30 -C - \
+              -o /tmp/osm/$c.osm.pbf https://download.geofabrik.de/europe/$c-latest.osm.pbf
           done
           ls -lh /tmp/osm
 
